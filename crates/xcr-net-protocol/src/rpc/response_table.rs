@@ -56,7 +56,10 @@ use xcr_contracts::wire::{
 use crate::rpc_family_guardian::{FamilyPocket, GuardianKey};
 use crate::rpc_key_rotation::KeyRec;
 use crate::rpc_node_update::UpdateStatus;
-use crate::rpc_vault_and_legacy::{FinalizedEntry, MAX_FINALIZED_LEGACY_PAGE, OwnerStatus, Vault};
+use crate::rpc_legacy::{
+    FinalizedEntry, MAX_FINALIZED_LEGACY_PAGE, OwnerStatus,
+};
+use crate::rpc_vault::Vault;
 
 wire_table! {
     NodeRpcResponse, delegates(encode_response, decode_response, response_size_hint);

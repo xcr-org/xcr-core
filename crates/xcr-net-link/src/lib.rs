@@ -61,7 +61,7 @@ mod wire_test_kit;
 
 pub use xcr_net_protocol::{
     ChannelTag, RelayReceipt, WIRE_MAGIC, WIRE_VERSION, WireFrame, p2p, rpc_family_guardian,
-    rpc_key_rotation, rpc_node_update, rpc_vault_and_legacy,
+    rpc_key_rotation, rpc_legacy, rpc_node_update, rpc_vault,
 };
 
 pub use dht::{
@@ -108,11 +108,11 @@ pub use rpc_node_update::{
     MAX_RELEASE_CHUNK_WIRE_BYTES, MAX_RELEASE_MANIFEST_WIRE_BYTES, MAX_RELEASE_MERKLE_PROOF_LEN,
     NodeUpdateStatusWire, SeedNodeReleaseChunkWire,
 };
-pub use rpc_vault_and_legacy::{
-    FinalizedLegacyEntryWire, HeartbeatPingWire, LegacyCancelClaimWire, LegacyOwnerStatusWire,
-    LegacySetPolicyWire, LegacyStatusQueryWire, MAX_FINALIZED_LEGACY_PAGE,
-    MAX_FINALIZED_LEGACY_PAGE_BYTES, MAX_VAULT_OR_LEGACY_SIG_BYTES, MAX_VAULT_PENDING_WIRE,
-    VaultCancelWire, VaultDepositWire, VaultInfoWire, VaultQueueWire,
+pub use rpc_legacy::{
+    FinalizedLegacyEntryWire, HeartbeatPingWire, LegacyCancelClaimWire, LegacyOwnerStatusWire, LegacySetPolicyWire, LegacyStatusQueryWire, MAX_FINALIZED_LEGACY_PAGE, MAX_FINALIZED_LEGACY_PAGE_BYTES,
+};
+pub use rpc_vault::{
+    MAX_VAULT_OR_LEGACY_SIG_BYTES, MAX_VAULT_PENDING_WIRE, VaultCancelWire, VaultDepositWire, VaultInfoWire, VaultQueueWire,
 };
 pub use serverless_bootstrap::{
     HolePunchPlan, HolePunchRelay, KrpcDecodedResponse, LAN_RENDEZVOUS_MAGIC,

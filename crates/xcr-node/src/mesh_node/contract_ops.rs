@@ -427,12 +427,12 @@ impl NodeState {
     }
 
     /// Reserves the Pocket of each owner whose estate the seal will pay out
-    /// ([`crate::vault_and_legacy::advance_legacy_policies_at_epoch`] pays out only estates
+    /// ([`crate::legacy::advance_legacy_policies_at_epoch`] pays out only estates
     /// whose Pocket the seal reserves), as for an operation spending from it. An estate left
     /// out (a payment from it still unapplied here, or no room) is paid out by a later seal.
     fn reserve_due_estates(&mut self, reserves: &mut ReservesInProgress) {
         let next_epoch = EpochId(self.active_epoch.0.saturating_add(1));
-        for owner in crate::vault_and_legacy::estates_due_at(&self.ledger, next_epoch) {
+        for owner in crate::legacy::estates_due_at(&self.ledger, next_epoch) {
             if reserves.pockets.contains_key(&owner) {
                 continue;
             }

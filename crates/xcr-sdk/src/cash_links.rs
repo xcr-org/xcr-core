@@ -37,7 +37,7 @@
 //! the money, optionally protected by a PIN told over a second channel.
 //!
 //! Nothing here is a new consensus rule. A cash link is built entirely from held payments
-//! ([`crate::held_payments_and_drops`]), which the network already has.
+//! ([`crate::held_payments`]), which the network already has.
 //!
 //! # How it works
 //!

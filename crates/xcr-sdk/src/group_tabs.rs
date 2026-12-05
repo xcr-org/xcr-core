@@ -120,7 +120,7 @@ use xcr_crypto::{HYBRID_SIGNATURE_WITH_KEY_BYTES, PublicKey, SignatureScheme, do
 use xcr_types::{Address, Amount, ChainDomain, Hash32};
 
 use crate::bundle_plans::MAX_BUNDLE_STEPS;
-use crate::lanes_and_bundles::{
+use crate::bundles::{
     BundleOp, SignedBundle, bundle_digest, decode_bundle_ops, encode_bundle_ops, sign_bundle,
 };
 use crate::text_parts::{

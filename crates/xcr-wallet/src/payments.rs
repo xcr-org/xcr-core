@@ -52,7 +52,7 @@ use xcr_sdk::checkout::{
     FeeCoverRequest, LocalCurrencyInvoice, PayButton, fee_cover_url, json_bool_field,
     json_string_field,
 };
-use xcr_sdk::presigned_and_restricted_keys::SignedPresignedTransfer;
+use xcr_sdk::presigned_keys::SignedPresignedTransfer;
 use xcr_sdk::{
     LimitedKeyGrant, PresignedTransfer, hex_decode, hex_encode, sign_limited_key_revoke,
     url_decode, url_encode,

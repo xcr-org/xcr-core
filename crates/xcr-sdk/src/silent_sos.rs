@@ -93,8 +93,8 @@ use xcr_crypto::{
 };
 use xcr_types::{Address, Amount, Hash32};
 
-use crate::legacy_and_vault::{
-    sign_vault_or_legacy_owner, vault_emergency_cancel_digest, verify_owner_or_guardian_sig,
+use crate::vault::{
+    sign_vault_owner, vault_emergency_cancel_digest, verify_owner_sig,
 };
 use crate::text_parts::{b64url_decode, b64url_encode};
 

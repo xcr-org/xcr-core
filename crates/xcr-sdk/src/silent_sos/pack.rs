@@ -61,7 +61,7 @@ impl CancelTicket {
         Self {
             withdrawal_id,
             salt,
-            signature: sign_vault_or_legacy_owner(owner, &digest),
+            signature: sign_vault_owner(owner, &digest),
         }
     }
 
@@ -73,11 +73,9 @@ impl CancelTicket {
     /// `true` if the network would accept this as `owner_pubkey`'s own cancellation.
     pub fn verify(&self, chain: &ChainDomain, owner_pubkey: &PublicKey) -> bool {
         let owner = owner_pubkey.to_address();
-        verify_owner_or_guardian_sig(
+        verify_owner_sig(
             &owner,
             owner_pubkey,
-            false,
-            None,
             &self.tx_id(chain, &owner),
             &self.signature,
         )

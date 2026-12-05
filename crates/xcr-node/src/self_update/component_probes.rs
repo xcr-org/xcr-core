@@ -37,7 +37,7 @@ pub(super) fn component_lines() -> Result<Vec<String>, String> {
     lines.extend(xcr_stark::release_probe()?);
     lines.extend(xcr_gpu_sys::release_probe()?);
     lines.extend(kernel_lines()?);
-    lines.extend(xcr_ops::release_probe()?);
+    lines.extend(xcr_request_handlers::release_probe()?);
     lines.extend(xcr_durable_fs::release_probe()?);
     lines.extend(node_lines()?);
     lines.extend(crate::mesh_node::mesh_component_lines()?);
@@ -149,7 +149,7 @@ fn node_lines() -> Result<Vec<String>, String> {
     }
     lines.push("node.contracts offer_list_accepted junk_offer_refused".to_owned());
 
-    let polls = crate::exchange_and_polls::execute_exchange_and_polls_rpc_at(
+    let polls = crate::exchange::execute_exchange_rpc_at(
         &chain,
         &xcr_net_link::NodeRpcRequest::GetPollSummary,
         &mut ledger,
@@ -158,7 +158,7 @@ fn node_lines() -> Result<Vec<String>, String> {
         0,
     )
     .map_err(|e| format!("node.exchange_and_polls: {e}"))?;
-    let cancel = crate::exchange_and_polls::execute_exchange_and_polls_rpc_at(
+    let cancel = crate::exchange::execute_exchange_rpc_at(
         &chain,
         &xcr_net_link::NodeRpcRequest::CancelOrder {
             order_id: Hash32::ZERO,
@@ -207,7 +207,7 @@ fn node_lines() -> Result<Vec<String>, String> {
     lines.push("node.genesis_unlock empty_refused verifier_refused".to_owned());
 
     let grant = limited_grant();
-    let (spend, expiry) = xcr_ops::limited_keys::effective_limits(&ledger, &grant);
+    let (spend, expiry) = xcr_request_handlers::limited_keys::effective_limits(&ledger, &grant);
     if spend != grant.max_spend || expiry != grant.expiry_unix {
         return Err(
             "node.guardian_and_family ignored a grant that is not on the ledger".to_owned(),
@@ -222,7 +222,7 @@ fn node_lines() -> Result<Vec<String>, String> {
             version: 1,
         },
     );
-    let (spend, _) = xcr_ops::limited_keys::effective_limits(&ledger, &grant);
+    let (spend, _) = xcr_request_handlers::limited_keys::effective_limits(&ledger, &grant);
     if spend != Amount::from_bits(1) {
         return Err("node.guardian_and_family ignored the limit stored for a grant".to_owned());
     }
@@ -268,7 +268,7 @@ fn node_lines() -> Result<Vec<String>, String> {
     }
     lines.push("node.pq_pool notes_accepted bad_tx_refused".to_owned());
 
-    let prices = crate::pools_and_onboarding::execute_pools_and_onboarding_rpc_at(
+    let prices = crate::pools::execute_pools_rpc_at(
         &chain,
         &xcr_net_link::NodeRpcRequest::GetPoolsAndPrices,
         &mut ledger,
@@ -277,7 +277,7 @@ fn node_lines() -> Result<Vec<String>, String> {
         0,
     )
     .map_err(|e| format!("node.pools_and_onboarding: {e}"))?;
-    let unsigned_price = crate::pools_and_onboarding::execute_pools_and_onboarding_rpc_at(
+    let unsigned_price = crate::pools::execute_pools_rpc_at(
         &chain,
         &xcr_net_link::NodeRpcRequest::SubmitPriceReport {
             tx_id: Hash32::ZERO,
@@ -361,8 +361,9 @@ fn node_lines() -> Result<Vec<String>, String> {
 
     let vault_read = xcr_net_link::NodeRpcRequest::GetVaultState { owner: address };
     let not_vault = xcr_net_link::NodeRpcRequest::GetStatus;
-    if !crate::vault_and_legacy::is_vault_or_legacy_read_rpc(&vault_read)
-        || crate::vault_and_legacy::is_vault_or_legacy_read_rpc(&not_vault)
+    if !crate::vault::is_vault_read_rpc(&vault_read)
+        || crate::vault::is_vault_read_rpc(&not_vault)
+        || crate::legacy::is_legacy_read_rpc(&not_vault)
     {
         return Err("node.vault_and_legacy classified a vault read as a write, or a status read as a vault read".to_owned());
     }

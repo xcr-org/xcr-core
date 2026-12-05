@@ -39,8 +39,8 @@ use super::*;
 use std::fs;
 
 use xcr_contracts::free_transfers::sign_free_transfer;
-use xcr_contracts::legacy_and_vault::{
-    DEFAULT_SAFETY_VAULT_TIMELOCK_MS, sign_vault_or_legacy_owner, vault_deposit_digest,
+use xcr_contracts::vault::{
+    DEFAULT_SAFETY_VAULT_TIMELOCK_MS, sign_vault_owner, vault_deposit_digest,
 };
 use xcr_net_link::VaultDepositWire;
 
@@ -113,7 +113,7 @@ fn deposit(signer: &[u8; 32], vault_owner: Address, amount: Amount) -> NodeRpcRe
         timelock_ms: DEFAULT_SAFETY_VAULT_TIMELOCK_MS,
         fee,
         salt,
-        sig: sign_vault_or_legacy_owner(&mut kp, &tx_id),
+        sig: sign_vault_owner(&mut kp, &tx_id),
     })
 }
 

@@ -94,7 +94,7 @@ use xcr_types::{Address, Amount, MIN_BASE_FEE_BITS};
 
 use crate::stealth::cli_scan_and_claim_stealth_v2_with_seed;
 use crate::transfers::send_bulletproof_payment_with_memo_inner;
-use crate::vault_and_legacy_cli::fetch_vault_state;
+use crate::vault_cli::fetch_vault_state;
 use crate::wallet_file::{cli_keys_seed, cli_sidecar_path};
 
 const RPC_TIMEOUT: Duration = Duration::from_secs(8);

@@ -35,19 +35,24 @@
 //!
 //! Accounts, contracts, the exchange, pools, the shielded pool, cancellable sends,
 //! guardians, vaults and legacy, and the Bitcoin genesis unlock. The rules of each
-//! request live in `xcr-ops`. This crate writes the records. It does not open a socket
+//! request live in `xcr-request-handlers`. This crate writes the records. It does not open a socket
 //! to another node.
 
 pub mod account_ops;
 pub mod cancel_copilot;
 pub mod cancellable_sends;
 pub mod contracts;
-pub mod exchange_and_polls;
+pub mod btc_genesis_fetch;
+pub mod exchange;
 pub mod genesis_unlock;
-pub mod guardian_and_family;
-pub mod pools_and_onboarding;
+pub mod family;
+pub mod guardian;
+pub mod legacy;
+pub mod onboarding;
+pub mod polls;
+pub mod pools;
 pub mod pq_pool;
-pub mod vault_and_legacy;
+pub mod vault;
 
 use std::fs;
 use std::io::Write;
@@ -92,8 +97,8 @@ pub fn append_stealth_announcement(
 }
 
 /// How a fee is split when it is charged: one rule for every handler, kept with the sealed
-/// operations (`xcr_ops::charge_split`).
-pub use xcr_ops::charge_split;
+/// operations (`xcr_request_handlers::charge_split`).
+pub use xcr_request_handlers::charge_split;
 
 /// Counts a fee that a ledger record has just charged, split by [`charge_split`]. The record
 /// burned the fee's burned share (its `fee_burned`, zero where the seal takes the burn); the

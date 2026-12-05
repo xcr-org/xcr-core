@@ -130,7 +130,7 @@ Consequently, changing a guarantee's status requires an atomic commit updating t
 - test: crates/xcr-consensus/src/rules.rs::shielded_pool_deposits_are_closed_on_mainnet_until_a_later_entry_opens_them
 - test: crates/xcr-cli/src/commands/shielded_pool.rs::pool_shield_says_deposits_open_after_the_audit_on_mainnet
 - test: crates/xcr-node-ledger/src/pq_pool_turnstile_attack_tests.rs::a_deposit_before_the_pool_opens_is_refused_but_spends_and_withdrawals_are_not
-- note: Governed by `ProtocolRules::shielded_pool_deposits` (`false` in Mainnet genesis rules; `true` on testnet and local devnets). Enforced across every node inside `xcr_ops::pq_pool::transact_decoded` (covering both epoch-sealed contract execution and the fast path, which independently rejects deposits via `crates/xcr-node/src/mesh_node/pool_spend_attack_tests.rs::a_deposit_cannot_enter_the_pool_through_the_fast_path`), while `xcr-cli pool-shield` aborts pre-proof on Mainnet. Spends, withdrawals, and day-one stealth addresses are never gated. Activation uses a signalled deployment (UPGRADES.md §§3, 9) persisted in ledger state across restarts and snapshot syncs.
+- note: Governed by `ProtocolRules::shielded_pool_deposits` (`false` in Mainnet genesis rules; `true` on testnet and local devnets). Enforced across every node inside `xcr_request_handlers::pq_pool::transact_decoded` (covering both epoch-sealed contract execution and the fast path, which independently rejects deposits via `crates/xcr-node/src/mesh_node/pool_spend_attack_tests.rs::a_deposit_cannot_enter_the_pool_through_the_fast_path`), while `xcr-cli pool-shield` aborts pre-proof on Mainnet. Spends, withdrawals, and day-one stealth addresses are never gated. Activation uses a signalled deployment (UPGRADES.md §§3, 9) persisted in ledger state across restarts and snapshot syncs.
 
 ## CLAIM-PRIV-05: The shielded-pool turnstile invariant holds on every node: aggregate pool balance is tracked in the state root, uncovered withdrawals are rejected regardless of proof validity, and value is conserved to the bit across restarts
 
@@ -692,7 +692,7 @@ Tracks each of the 27 century-scale protocol risks documented in [LONG_TERM_SUST
 - launch: 🔶 required
 - proof: 🟦 wiring
 - doc: docs/LONG_TERM_SUSTAINABILITY.md | "| **19** | Inheritance |" | "active"
-- test: crates/xcr-node-ledger/src/vault_and_legacy/tests.rs::mainnet_legacy_plans_allow_a_25_year_window_and_no_longer
+- test: crates/xcr-node-ledger/src/legacy/tests.rs::mainnet_legacy_plans_allow_a_25_year_window_and_no_longer
 
 ## CLAIM-SAFE-19b: Unclaimed inheritance allocations cascade proportionally to responsive surviving heirs once the claim window closes
 
@@ -700,8 +700,8 @@ Tracks each of the 27 century-scale protocol risks documented in [LONG_TERM_SUST
 - launch: 🔶 required
 - proof: 🟦 wiring
 - doc: docs/LONG_TERM_SUSTAINABILITY.md | "| **19** | Inheritance |" | "Active"
-- test: crates/xcr-node-ledger/src/vault_and_legacy/estate_cascade_tests.rs::unclaimed_estate_shares_go_to_the_heirs_who_claimed_when_the_window_closes
-- test: crates/xcr-node-ledger/src/vault_and_legacy/estate_cascade_tests.rs::shares_stay_where_they_were_paid_when_nobody_claims_or_the_rules_have_no_window
+- test: crates/xcr-node-ledger/src/legacy/estate_cascade_tests.rs::unclaimed_estate_shares_go_to_the_heirs_who_claimed_when_the_window_closes
+- test: crates/xcr-node-ledger/src/legacy/estate_cascade_tests.rs::shares_stay_where_they_were_paid_when_nobody_claims_or_the_rules_have_no_window
 - note: Governed by `heir_claim_window_epochs` (2 years; active from genesis on Mainnet and from `PRACTICE_SUPPLY_FLOOR_EPOCH` on testnet). Applies to native XCR balances; custom tokens and deeds settle in a single pass.
 
 ## CLAIM-SAFE-20: Vault withdrawal cancellations and inheritance vetoes accept stateless hybrid post-quantum guardian keys
@@ -710,8 +710,8 @@ Tracks each of the 27 century-scale protocol risks documented in [LONG_TERM_SUST
 - launch: 🔶 required
 - proof: 🟦 wiring
 - doc: docs/LONG_TERM_SUSTAINABILITY.md | "| **20** | Guardian keys |" | "Active"
-- test: crates/xcr-node-ledger/src/vault_and_legacy/stateless_guardian_tests.rs::a_stateless_guardian_key_cancels_a_vault_withdrawal_and_a_wrong_key_or_replay_does_not
-- test: crates/xcr-node-ledger/src/vault_and_legacy/stateless_guardian_tests.rs::a_stateless_guardian_key_vetoes_a_legacy_claim_and_a_wrong_key_or_replay_does_not
+- test: crates/xcr-node-ledger/src/legacy/stateless_guardian_tests.rs::a_stateless_guardian_key_cancels_a_vault_withdrawal_and_a_wrong_key_or_replay_does_not
+- test: crates/xcr-node-ledger/src/legacy/stateless_guardian_tests.rs::a_stateless_guardian_key_vetoes_a_legacy_claim_and_a_wrong_key_or_replay_does_not
 
 ## CLAIM-SAFE-21: Zero-knowledge proving rewards and committee weight are capped at 30% on Mainnet so CPU miners retain majority control
 

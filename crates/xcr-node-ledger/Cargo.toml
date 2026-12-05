@@ -14,7 +14,7 @@ xcr-crypto = { path = "../xcr-crypto" }
 xcr-net-link = { path = "../xcr-net-link" }
 xcr-storage = { path = "../xcr-storage" }
 xcr-contracts = { path = "../xcr-contracts" }
-xcr-ops = { path = "../xcr-ops" }
+xcr-request-handlers = { path = "../xcr-request-handlers" }
 xcr-stark = { path = "../xcr-stark" }
 
 [dev-dependencies]

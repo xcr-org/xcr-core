@@ -28,7 +28,7 @@ xcr-gpu-sys = { path = "../xcr-gpu-sys" }
 xcr-net-operator = { path = "../xcr-net-operator" }
 xcr-node-ledger = { path = "../xcr-node-ledger" }
 xcr-node-update-daemon = { path = "../xcr-node-update-daemon" }
-xcr-ops = { path = "../xcr-ops" }
+xcr-request-handlers = { path = "../xcr-request-handlers" }
 xcr-durable-fs = { path = "../xcr-durable-fs" }
 
 [dev-dependencies]

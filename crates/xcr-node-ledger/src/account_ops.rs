@@ -32,7 +32,7 @@
 //                            :::::::::::                                                         //
 // ============================================================================================== //
 
-//! **Creating and crediting Pockets**: the node's side of `xcr_ops::account_ops`, which has
+//! **Creating and crediting Pockets**: the node's side of `xcr_request_handlers::account_ops`, which has
 //! the rules (`docs/CONSENSUS_PONC.md` §4.2).
 //!
 //! The rules decide what a registration or a stealth claim writes. The node adds what is its
@@ -69,12 +69,12 @@ pub fn execute_account_rpc(
     reserved_stealth: Option<&mut BTreeMap<Address, Amount>>,
     now_unix: u64,
 ) -> io::Result<Option<PoolRpcOutcome>> {
-    let ctx = xcr_ops::Ctx::new(rules_now, now_unix);
+    let ctx = xcr_request_handlers::Ctx::new(rules_now, now_unix);
     match req {
         NodeRpcRequest::RegisterPocket { .. } => {
             // The one operation that makes money: a test network's capped starting grant
             // (none on Mainnet). It charges no fee.
-            let outcome = xcr_ops::account_ops::register(chain, req, ledger, &ctx, network);
+            let outcome = xcr_request_handlers::account_ops::register(chain, req, ledger, &ctx, network);
             let (resp, mutated) =
                 crate::contracts::write_outcome(ledger, unsettled_fee_bits, outcome)?;
             Ok(Some((resp, mutated, Vec::new())))
@@ -85,8 +85,8 @@ pub fn execute_account_rpc(
             // At a seal a claim takes exactly what the seal reserved of the output, once.
             let take = reserved_stealth
                 .map(|reserved| reserved.remove(one_time_address).unwrap_or(Amount::ZERO));
-            let outcome = xcr_ops::account_ops::claim_stealth(chain, req, ledger, &ctx, take);
-            let empties = matches!(&outcome, xcr_ops::Outcome::Write(change)
+            let outcome = xcr_request_handlers::account_ops::claim_stealth(chain, req, ledger, &ctx, take);
+            let empties = matches!(&outcome, xcr_request_handlers::Outcome::Write(change)
                 if !change.records.iter().any(|r| matches!(r, WalRecord::KeepStealthRemainder { .. })));
             let (resp, mutated) =
                 crate::conserving(ledger, unsettled_fee_bits, |ledger, unsettled_fee_bits| {

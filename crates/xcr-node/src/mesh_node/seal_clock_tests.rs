@@ -41,7 +41,7 @@ use super::*;
 use std::fs;
 
 use xcr_contracts::free_transfers::sign_free_transfer;
-use xcr_contracts::legacy_and_vault::build_direct_legacy_allocation;
+use xcr_contracts::legacy::build_direct_legacy_allocation;
 use xcr_storage::StoredLegacyState;
 use xcr_types::LegacySplitPolicy;
 

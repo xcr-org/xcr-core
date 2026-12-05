@@ -57,11 +57,11 @@ use xcr_sdk::parse_decimal_xcr;
 use xcr_types::Amount;
 
 use commands::{
-    bitcoin_swaps::*, cold_signing::*, deeds::*, escrow::*, held_payments_and_drops::*,
-    key_change::*, lanes_and_bundles::*, multisig::*, names::*, node::*, pay::*,
-    payouts_and_subscriptions::*, polls_and_deposit_filter::*, pools_and_prices::*,
-    presigned_and_restricted::*, records::*, release::*, script_vaults_and_tokens::*,
-    shielded_pool::*, stealth::*, trading::*, vault_and_legacy::*, wallet::*,
+    bitcoin_swaps::*, bundles::*, cold_signing::*, deeds::*, deposit_filter::*, drops::*,
+    escrow::*, held_payments::*, key_change::*, lanes::*, legacy::*, multisig::*, names::*,
+    node::*, pay::*, payouts::*, polls::*, pools::*, presigned::*, prices::*, records::*,
+    release::*, restricted::*, script_vaults::*, shielded_pool::*, stealth::*, subscriptions::*,
+    tokens::*, trading::*, vault::*, wallet::*,
 };
 
 /// Everything `main` parses from the command line, handed to each command.

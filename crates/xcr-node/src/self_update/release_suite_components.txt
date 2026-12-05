@@ -104,7 +104,7 @@ kernel.shares order_by_work_then_address caps_leave_the_rest_out orphan_dropped 
 kernel.seal time_bounded shares_checked verdicts_both_ways both_fee_splits signals_once body_and_id_change
 kernel.seal_chain checkpoints unreachable_refused empty_ok cases=11
 kernel.constitution same_ok challenge_refused dropped_refused rules_shrink_refused fees_conserved new_entries restart_skips_rules
-component xcr-ops modules=36 accept=1 refuse=1
+component xcr-request-handlers modules=36 accept=1 refuse=1
 ops.account_ops register=accept+empty_sig_refuse claim_stealth=reserved+zero_reserved_refuse
 ops.best_price_swap swap=buy_accept+zero_in_refuse
 ops.burns burn_with_receipt=xcr_accept+zero_refuse

@@ -248,7 +248,7 @@ payments need no consensus change: they are ordinary lane payments.
 
 ### Tests
 
-- `xcr-ops`, `offline_allowance_tests` (the rules as pure functions): honest payments settle in
+- `xcr-request-handlers`, `offline_allowance_tests` (the rules as pure functions): honest payments settle in
   any order; replaying the records gives the same state root; nobody can close early; late
   payments are refused; **a double spend never pays out more than the allowance** (held, then
   shared in proportion at close, nothing back to the cheat); a partial reuse is made whole from

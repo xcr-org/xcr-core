@@ -44,8 +44,8 @@ pub mod self_update;
 
 pub use xcr_node_ledger::{
     account_ops, add_unsettled_fee, cancel_copilot, cancellable_sends, charge_split, conserving,
-    contracts, exchange_and_polls, genesis_unlock, guardian_and_family, pools_and_onboarding,
-    pq_pool, vault_and_legacy,
+    btc_genesis_fetch, contracts, exchange, family, genesis_unlock, guardian, legacy,
+    onboarding, polls, pools, pq_pool, vault,
 };
 
 pub use self_update::{
@@ -98,7 +98,7 @@ pub fn run_node_daemon(bind_addr: SocketAddr, data_dir: &std::path::Path) -> std
     })
 }
 
-pub use xcr_ops::account_ops::{MAX_TESTNET_STARTING_GRANT_XCR, capped_starting_grant};
+pub use xcr_request_handlers::account_ops::{MAX_TESTNET_STARTING_GRANT_XCR, capped_starting_grant};
 
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex, OnceLock};

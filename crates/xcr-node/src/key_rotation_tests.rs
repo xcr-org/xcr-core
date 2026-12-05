@@ -44,7 +44,7 @@ use xcr_contracts::key_rotation::{
     sign_key_rotation_with_escape,
 };
 use xcr_contracts::keys::{pocket_keypair, sign_self_contained};
-use xcr_contracts::polls_and_deposit_filter::deposit_filter_digest;
+use xcr_contracts::deposit_filter::deposit_filter_digest;
 use xcr_crypto::{PublicKey, SignatureScheme};
 use xcr_net_link::{EscapeKeyRegistrationWire, KeyRotationWire, NodeRpcRequest, NodeRpcResponse};
 use xcr_storage::{PersistentLedger, StoredLegacyState, StoredOnchainHandle, WalRecord};
@@ -104,7 +104,7 @@ impl Node {
         req: &NodeRpcRequest,
         rules: &ProtocolRules,
     ) -> (bool, bool, String) {
-        let (resp, mutated, _) = crate::vault_and_legacy::execute_vault_and_legacy_rpc(
+        let (resp, mutated, _) = crate::legacy::execute_legacy_rpc(
             chain,
             req,
             &mut self.ledger,
@@ -236,7 +236,7 @@ fn every_network_refuses_key_rotation_until_a_signalled_upgrade_switches_it_on()
                 assert!(!accepted && !mutated, "{network:?}: {message}");
                 assert_eq!(
                     message,
-                    format!("rejected: {}", xcr_ops::key_rotation::NOT_ACTIVE)
+                    format!("rejected: {}", xcr_request_handlers::key_rotation::NOT_ACTIVE)
                 );
             }
             assert_eq!(node.ledger.state_merkle_root(), root, "{network:?}");
@@ -246,7 +246,7 @@ fn every_network_refuses_key_rotation_until_a_signalled_upgrade_switches_it_on()
                 Hash32::ZERO
             );
             let query = NodeRpcRequest::GetKeyRecord { account };
-            let (resp, _, _) = crate::vault_and_legacy::execute_vault_and_legacy_rpc(
+            let (resp, _, _) = crate::legacy::execute_legacy_rpc(
                 &chain,
                 &query,
                 &mut node.ledger,

@@ -43,7 +43,7 @@ use xcr_types::{Amount, MIN_BASE_FEE_BITS};
 
 use crate::deposit_filter;
 use crate::node_rpc::DEFAULT_RPC_TIMEOUT;
-use crate::pools_and_prices::cli_free_transfer_with_seed;
+use crate::prices::cli_free_transfer_with_seed;
 use crate::transfers::{cli_send_bulletproof_payment_with_memo_with_seed, lookup_onchain_handle};
 
 /// How [`cli_send_to_recipient_with_seed`] delivered a payment.

@@ -41,12 +41,12 @@ use std::path::Path;
 
 use xcr_consensus::ProtocolRules;
 use xcr_net_link::{NodeRpcRequest, NodeRpcResponse};
-use xcr_ops::pq_pool::CorruptFrontier;
+use xcr_request_handlers::pq_pool::CorruptFrontier;
 use xcr_storage::PersistentLedger;
 use xcr_types::{Address, ChainDomain};
 
 use crate::StealthAnnouncement;
-use crate::vault_and_legacy::pay_estate;
+use crate::legacy::pay_estate;
 
 // For the tests, which `use super::*`.
 #[cfg(test)]
@@ -85,7 +85,7 @@ pub fn execute_pq_pool_rpc(
 /// Outcome of an RPC that may mutate ledger state and emit new stealth announcements.
 pub type PoolRpcOutcome = (NodeRpcResponse, bool, Vec<(Address, StealthAnnouncement)>);
 
-/// Full quantum-safe pool RPC handler (the rules are `xcr_ops::pq_pool`), supporting Branch-B
+/// Full quantum-safe pool RPC handler (the rules are `xcr_request_handlers::pq_pool`), supporting Branch-B
 /// `LegacyPoolSweep` stealth announcements: a legacy sweep's estate is paid out here, after
 /// the pool record and before the reply.
 #[allow(clippy::too_many_arguments)]
@@ -108,7 +108,7 @@ pub fn execute_pq_pool_rpc_full(
             unsettled_fee_bits,
             // The pool's rules read no clock (a deposit's daily limit is the ledger's), so the
             // context's time is never used here.
-            &xcr_ops::Ctx::new(rules, 0),
+            &xcr_request_handlers::Ctx::new(rules, 0),
         )
     })
 }
@@ -120,19 +120,19 @@ fn execute_pq_pool_rpc_full_unchecked(
     stealth_announcements: &mut BTreeMap<Address, StealthAnnouncement>,
     data_dir: Option<&Path>,
     unsettled_fee_bits: &mut i64,
-    ctx: &xcr_ops::Ctx,
+    ctx: &xcr_request_handlers::Ctx,
 ) -> io::Result<Option<PoolRpcOutcome>> {
     let (outcome, estate) = match req {
         NodeRpcRequest::PqPoolTransact { tx_bytes } => {
-            let t = xcr_ops::pq_pool::transact(chain, tx_bytes, ledger, ctx).map_err(corrupt)?;
+            let t = xcr_request_handlers::pq_pool::transact(chain, tx_bytes, ledger, ctx).map_err(corrupt)?;
             (t.outcome, t.estate)
         }
         NodeRpcRequest::GetPqPoolNotes { start_index } => (
-            xcr_ops::pq_pool::notes(*start_index, ledger).map_err(corrupt)?,
+            xcr_request_handlers::pq_pool::notes(*start_index, ledger).map_err(corrupt)?,
             None,
         ),
         NodeRpcRequest::CheckPqNullifiers { nullifiers } => {
-            (xcr_ops::pq_pool::nullifier_status(nullifiers, ledger), None)
+            (xcr_request_handlers::pq_pool::nullifier_status(nullifiers, ledger), None)
         }
         _ => return Ok(None),
     };
@@ -147,9 +147,9 @@ fn execute_pq_pool_rpc_full_unchecked(
     .map(Some)
 }
 
-pub use xcr_ops::pq_pool::RootCheck;
+pub use xcr_request_handlers::pq_pool::RootCheck;
 
-/// Applies a decoded pool transaction: every check of the pool's rules (`xcr_ops::pq_pool`),
+/// Applies a decoded pool transaction: every check of the pool's rules (`xcr_request_handlers::pq_pool`),
 /// the deposit gate included, with the roots `roots` allows. `proof_verified` skips verifying
 /// the proof a second time when the caller has just verified it against the same transaction.
 /// The caller wraps it in [`crate::conserving`].
@@ -165,8 +165,8 @@ pub fn apply_decoded_pool_tx(
     roots: RootCheck<'_>,
     proof_verified: bool,
 ) -> io::Result<PoolRpcOutcome> {
-    let ctx = xcr_ops::Ctx::new(rules, 0);
-    let t = xcr_ops::pq_pool::transact_decoded(chain, tx, ledger, &ctx, roots, proof_verified)
+    let ctx = xcr_request_handlers::Ctx::new(rules, 0);
+    let t = xcr_request_handlers::pq_pool::transact_decoded(chain, tx, ledger, &ctx, roots, proof_verified)
         .map_err(corrupt)?;
     write_outcome(
         t.outcome,
@@ -180,16 +180,16 @@ pub fn apply_decoded_pool_tx(
 
 /// Writes what the pool's rules decided, pays a legacy sweep's estate, and returns the reply.
 fn write_outcome(
-    outcome: xcr_ops::Outcome,
-    estate: Option<xcr_ops::pq_pool::EstatePayout>,
+    outcome: xcr_request_handlers::Outcome,
+    estate: Option<xcr_request_handlers::pq_pool::EstatePayout>,
     ledger: &mut PersistentLedger,
     stealth_announcements: &mut BTreeMap<Address, StealthAnnouncement>,
     data_dir: Option<&Path>,
     unsettled_fee_bits: &mut i64,
 ) -> io::Result<PoolRpcOutcome> {
     let change = match outcome {
-        xcr_ops::Outcome::Answer(response) => return Ok((response, false, Vec::new())),
-        xcr_ops::Outcome::Write(change) => change,
+        xcr_request_handlers::Outcome::Answer(response) => return Ok((response, false, Vec::new())),
+        xcr_request_handlers::Outcome::Write(change) => change,
     };
     for split in &change.fees {
         crate::add_unsettled_fee(unsettled_fee_bits, split);

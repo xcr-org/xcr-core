@@ -33,7 +33,7 @@
 // ============================================================================================== //
 
 use super::*;
-use crate::lanes_and_bundles::{bundle_digest, decode_bundle_ops, verify_bundle_or_lane_sig};
+use crate::bundles::{bundle_digest, decode_bundle_ops, verify_bundle_sig};
 use crate::text_parts::QR_PART_CHARS;
 
 fn seed(n: u8) -> [u8; 32] {
@@ -922,7 +922,7 @@ fn bundles_are_one_per_payer_and_at_most_sixteen_steps() {
             &salt
         )
     );
-    assert!(verify_bundle_or_lane_sig(&pubkey, &sender, &batch_id, &sig));
+    assert!(verify_bundle_sig(&pubkey, &sender, &batch_id, &sig));
     let (.., again, _) = carol.sign(&crate::TEST_CHAIN, &seed(3), fee, salt).unwrap();
     assert_eq!(again, batch_id);
 

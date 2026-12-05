@@ -135,7 +135,7 @@ pub fn counter_asset_is_script_htlc(counter_asset: &str) -> bool {
         .filter(|p| !p.is_empty())
         .peekable();
     parts.peek().is_some()
-        && parts.all(|p| ["BTC", "LN", "LTC", "BITCOIN", "LIGHTNING"].contains(&p))
+        && parts.all(|p| ["BTC", "LN", "LTC", "BITCOIN", "LITECOIN", "LIGHTNING"].contains(&p))
 }
 
 /// Whether `counter_asset` is Bitcoin, Litecoin or Lightning, the swaps Mainnet lists at launch.

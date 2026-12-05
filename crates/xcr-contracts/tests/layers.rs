@@ -67,7 +67,7 @@ const LAYERS: &[(&str, Layer)] = &[
     ("xcr-net-protocol", Layer::Rules),
     ("xcr-net-operator", Layer::Rules),
     ("xcr-state", Layer::Rules),
-    ("xcr-ops", Layer::Rules),
+    ("xcr-request-handlers", Layer::Rules),
     ("xcr-net-link", Layer::Node),
     ("xcr-durable-fs", Layer::Node),
     ("xcr-storage", Layer::Node),

@@ -41,9 +41,8 @@ use xcr_types::{Address, Amount, EpochId, Hash32, PocketState, VaultState};
 use crate::archival::ArchiveRecord;
 use crate::cancel_copilots::StoredCopilot;
 use crate::cancellable_sends::StoredCancellableSend;
-use crate::guardian_and_family::{
-    StoredGuardianKey, StoredLimitedKeyLimits, StoredLimitedKeySpend,
-};
+use crate::family::{StoredLimitedKeyLimits, StoredLimitedKeySpend};
+use crate::guardian::StoredGuardianKey;
 use crate::legacy_splits::StoredLegacyState;
 use crate::milestone_pledges::StoredMilestonePledge;
 use crate::offline_allowances::StoredOfflineAllowance;

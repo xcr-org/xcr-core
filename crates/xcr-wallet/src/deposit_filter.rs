@@ -52,6 +52,7 @@ use xcr_types::{
     DEPOSIT_FILTER_REFUSAL,
 };
 
+use crate::wallet_file::{WalletFile, load_wallet_seed};
 use crate::{DEFAULT_RPC_TIMEOUT, cli_resolve_pocket_address};
 
 /// The most senders an allowlist holds.
@@ -239,6 +240,28 @@ pub fn split_allowlist(text: &str) -> Vec<String> {
         .filter(|s| !s.is_empty())
         .map(str::to_owned)
         .collect()
+}
+
+
+/// Sets this wallet's deposit filter from the command line and the apps.
+pub fn cli_set_deposit_filter(
+    wallet_path: &WalletFile,
+    min_deposit: Amount,
+    strict_allowlist_only: bool,
+    allowlist_csv: &str,
+    salt: [u8; 16],
+    node_addr: SocketAddr,
+) -> io::Result<NodeRpcResponse> {
+    let seed = load_wallet_seed(wallet_path)?;
+    let allowlist: Vec<String> = allowlist_csv.split(',').map(str::to_owned).collect();
+    set_deposit_filter_with_seed(
+        &seed,
+        min_deposit,
+        strict_allowlist_only,
+        &allowlist,
+        salt,
+        node_addr,
+    )
 }
 
 #[cfg(test)]

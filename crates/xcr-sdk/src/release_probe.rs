@@ -84,7 +84,7 @@ pub fn release_probe() -> Result<Vec<String>, String> {
     lines.push(co_pilot()?);
     lines.push(cold_sign()?);
     lines.push(credscript()?);
-    lines.push(deeds_and_endorsements()?);
+    lines.push(endorsements()?);
     lines.push(desktop_update()?);
     lines.push(duress()?);
     lines.push(estate_seal()?);
@@ -94,14 +94,14 @@ pub fn release_probe() -> Result<Vec<String>, String> {
     lines.push(group_tabs()?);
     lines.push(guardian_keys(&path)?);
     lines.push(handles()?);
-    lines.push(held_payments_and_drops()?);
+    lines.push(drops()?);
     lines.push(hex()?);
     lines.push(history()?);
     lines.push(htlc_offers()?);
     lines.push(key_rotation()?);
     lines.push(keystore()?);
-    lines.push(lanes_and_bundles()?);
-    lines.push(legacy_and_vault()?);
+    lines.push(lanes()?);
+    lines.push(legacy()?);
     lines.push(light_client()?);
     lines.push(limited_keys()?);
     lines.push(liquidity_pools()?);
@@ -119,8 +119,8 @@ pub fn release_probe() -> Result<Vec<String>, String> {
     lines.push(payment_receipts()?);
     lines.push(payment_uri()?);
     lines.push(pocket_registration()?);
-    lines.push(polls_and_deposit_filter()?);
-    lines.push(presigned_and_restricted_keys()?);
+    lines.push(polls()?);
+    lines.push(restricted_keys()?);
     lines.push(price_feeds()?);
     lines.push(qr()?);
     lines.push(recipient()?);
@@ -341,7 +341,7 @@ fn credscript() -> Result<String, String> {
     Ok(row("credscript", "after_unix", "empty_script"))
 }
 
-fn deeds_and_endorsements() -> Result<String, String> {
+fn endorsements() -> Result<String, String> {
     let proof = EndorsementProof {
         endorsement_id: Hash32::from_bytes([7; 32]),
         claim_salt: [9; 16],
@@ -352,16 +352,16 @@ fn deeds_and_endorsements() -> Result<String, String> {
         crate::check_endorsement_proof(&proof, &commitment, 0, false, 1),
         crate::EndorsementVerdict::Valid
     ) {
-        return fail("deeds_and_endorsements", "accept_claim");
+        return fail("endorsements", "accept_claim");
     }
     if !matches!(
         crate::check_endorsement_proof(&proof, &Hash32::from_bytes([0; 32]), 0, false, 1),
         crate::EndorsementVerdict::ClaimMismatch
     ) {
-        return fail("deeds_and_endorsements", "refuse_claim");
+        return fail("endorsements", "refuse_claim");
     }
     Ok(row(
-        "deeds_and_endorsements",
+        "endorsements",
         "matching_claim",
         "claim_mismatch",
     ))
@@ -555,17 +555,17 @@ fn handles() -> Result<String, String> {
     Ok(row("handles", "stealth_uri", "bad_uri"))
 }
 
-fn held_payments_and_drops() -> Result<String, String> {
+fn drops() -> Result<String, String> {
     let id = Hash32::from_bytes([8; 32]);
     let uri = crate::encode_drop_uri(&id, &SEED);
     match crate::decode_drop_uri(&uri) {
         Some((got, secret)) if got == id && secret == SEED => {}
-        _ => return fail("held_payments_and_drops", "accept_uri"),
+        _ => return fail("drops", "accept_uri"),
     }
     if crate::decode_drop_uri("nope").is_some() {
-        return fail("held_payments_and_drops", "refuse_uri");
+        return fail("drops", "refuse_uri");
     }
-    Ok(row("held_payments_and_drops", "drop_uri", "bad_prefix"))
+    Ok(row("drops", "drop_uri", "bad_prefix"))
 }
 
 fn hex() -> Result<String, String> {
@@ -642,27 +642,27 @@ fn keystore() -> Result<String, String> {
     ))
 }
 
-fn lanes_and_bundles() -> Result<String, String> {
+fn lanes() -> Result<String, String> {
     if crate::check_lane_advance(1, 0, 1).is_err() {
-        return fail("lanes_and_bundles", "accept_advance");
+        return fail("lanes", "accept_advance");
     }
     if crate::check_lane_advance(0, 0, 1).is_ok() {
-        return fail("lanes_and_bundles", "refuse_lane_0");
+        return fail("lanes", "refuse_lane_0");
     }
-    Ok(row("lanes_and_bundles", "lane_1_to_1", "lane_0"))
+    Ok(row("lanes", "lane_1_to_1", "lane_0"))
 }
 
-fn legacy_and_vault() -> Result<String, String> {
+fn legacy() -> Result<String, String> {
     let dest = pocket(&OTHER).address();
     let sealed = crate::seal_legacy_note_512(&SEED, &dest, &OTHER, "a letter");
     match crate::open_legacy_note_512(&SEED, &dest, &sealed) {
         Some(text) if text == "a letter" => {}
-        _ => return fail("legacy_and_vault", "accept_open"),
+        _ => return fail("legacy", "accept_open"),
     }
     if crate::open_legacy_note_512(&OTHER, &dest, &sealed).is_some() {
-        return fail("legacy_and_vault", "refuse_wrong_key");
+        return fail("legacy", "refuse_wrong_key");
     }
-    Ok(row("legacy_and_vault", "note_roundtrip", "wrong_key"))
+    Ok(row("legacy", "note_roundtrip", "wrong_key"))
 }
 
 fn light_client() -> Result<String, String> {
@@ -999,23 +999,23 @@ fn pocket_registration() -> Result<String, String> {
     ))
 }
 
-fn polls_and_deposit_filter() -> Result<String, String> {
+fn polls() -> Result<String, String> {
     if crate::check_poll_parameter("min_relay_fee_bits", 100).is_err() {
-        return fail("polls_and_deposit_filter", "accept_fee");
+        return fail("polls", "accept_fee");
     }
     if crate::check_poll_parameter("min_relay_fee_bits", 1).is_ok()
         || crate::check_poll_parameter("max_supply", 1).is_ok()
     {
-        return fail("polls_and_deposit_filter", "refuse_param");
+        return fail("polls", "refuse_param");
     }
     Ok(row(
-        "polls_and_deposit_filter",
+        "polls",
         "min_relay_fee_100",
         "fee_1",
     ))
 }
 
-fn presigned_and_restricted_keys() -> Result<String, String> {
+fn restricted_keys() -> Result<String, String> {
     let asset = Hash32::from_bytes([2; 32]);
     let band = crate::TradeKeyBand {
         asset_id: asset,
@@ -1027,13 +1027,13 @@ fn presigned_and_restricted_keys() -> Result<String, String> {
         max_fee_bits_per_day: 100,
     };
     if crate::check_trade_key_order(&band, &asset, true, 1, 10).is_err() {
-        return fail("presigned_and_restricted_keys", "accept_order");
+        return fail("restricted_keys", "accept_order");
     }
     if crate::check_trade_key_order(&band, &asset, true, 0, 10).is_ok() {
-        return fail("presigned_and_restricted_keys", "refuse_empty");
+        return fail("restricted_keys", "refuse_empty");
     }
     Ok(row(
-        "presigned_and_restricted_keys",
+        "restricted_keys",
         "in_band",
         "empty_order",
     ))

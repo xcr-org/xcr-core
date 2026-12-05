@@ -79,7 +79,7 @@ The workspace is kept in three layers. A crate may depend on the layers above it
 | `crates/xcr-net-protocol` | The network protocol: the byte layout of every message nodes and wallets exchange, the `XCR1` frame, peer messages, and RPC requests and replies |
 | `crates/xcr-net-operator` | The network's rate regulator: epoch difficulty, seal judgment, the emission schedule, and the check that a new binary still follows it |
 | `crates/xcr-state` | The ledger state and the records that change it: every account and contract, how a record applies, the daily-limit and pool checks, and the state root |
-| `crates/xcr-ops` | What each contract request does to the ledger, as a pure function that returns the records the node writes |
+| `crates/xcr-request-handlers` | What each contract request does to the ledger, as a pure function that returns the records the node writes |
 | **Node: how a node talks, stores and updates itself** | |
 | `crates/xcr-net-link` | The link a node opens and keeps: the UDP session, peer discovery, and the wallet's request caller |
 | `crates/xcr-durable-fs` | Crash-safe file replacement: temporary file, `fsync`, rename, then `fsync` of the folder |

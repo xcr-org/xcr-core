@@ -99,7 +99,7 @@ pub fn read_relay_code(code: &str) -> Result<RelayRequest, String> {
                 *amount,
                 *fee,
             );
-            if expected != *tx_id || !verify_bundle_or_lane_sig(sender_pubkey, sender, tx_id, sig65)
+            if expected != *tx_id || !verify_lane_sig(sender_pubkey, sender, tx_id, sig65)
             {
                 return Err("That payment's signature doesn't check out.".into());
             }

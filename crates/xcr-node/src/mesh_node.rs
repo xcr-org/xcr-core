@@ -44,7 +44,7 @@
 //!
 //! This file holds `NodeState`, the state one node keeps while it runs. What the node does with
 //! it is in the modules below, one topic each: starting up (`startup`), the main loop (`tick`),
-//! mining and sealing (`mine_and_vote`, `seal_agreement`, `seal_apply`), payments (`fast_pay`,
+//! share computation and sealing (`compute`, `seal_agreement`, `seal_apply`), payments (`fast_pay`,
 //! `payment_verify`, `payment_guards`, `votes`, `commits`), contract operations
 //! (`contract_ops`, `contract_routing`), peers and sync (`peers`, `peer_handlers`, `frames`,
 //! `gossip_outbox`, `wan_sync`, `sync_handlers`) and client requests (`client_rpc` and the
@@ -118,7 +118,8 @@ mod gpu_prover;
 mod handovers;
 mod identity;
 pub use identity::{PAY_TO_FILE, pay_to_bytes, pay_to_pubkey};
-mod mine_and_vote;
+mod compute;
+mod vote;
 mod payment_guards;
 mod payment_handlers;
 mod payment_verify;

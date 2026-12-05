@@ -614,7 +614,8 @@ impl PersistentLedger {
             self.push_copilot_snapshot(anchor_tx, &mut out);
             self.push_milestone_pledge_snapshot(anchor_tx, &mut out);
         }
-        self.push_guardian_and_family_snapshot(anchor, &mut out);
+        self.push_guardian_snapshot(anchor, &mut out);
+        self.push_family_snapshot(anchor, &mut out);
         self.push_legacy_snapshot(&mut out);
         self.push_estate_escrow_snapshot(&mut out);
         self.push_key_record_snapshot(&mut out);

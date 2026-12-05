@@ -60,8 +60,11 @@ use crate::p2p::BtcHeaders;
 use crate::rpc_family_guardian::{GuardianRegistration, LimitedKeyAdjust};
 use crate::rpc_key_rotation::{EscapeRegistration, KeyRotation};
 use crate::rpc_node_update::SeedChunk;
-use crate::rpc_vault_and_legacy::{
-    CancelClaim, Deposit, EmergencyCancel, Heartbeat, QueueWithdrawal, SetPolicy, StatusQuery,
+use crate::rpc_legacy::{
+    CancelClaim, Heartbeat, SetPolicy, StatusQuery,
+};
+use crate::rpc_vault::{
+    Deposit, EmergencyCancel, QueueWithdrawal,
 };
 
 /// The most bytes an encoded metered cheque takes.

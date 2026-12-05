@@ -67,7 +67,7 @@ use crate::DEFAULT_RPC_TIMEOUT;
 use crate::community::{
     HeldPaymentRecord, HeldPaymentView, HeldStatus, is_on_chain, receipt_result,
 };
-use crate::held_payments_and_drops::cli_held_payment_claim_with_seed;
+use crate::held_payments::cli_held_payment_claim_with_seed;
 
 /// Sidecar extension of the file where `xcr-cli` keeps the cash links a wallet made
 /// ([`crate::community::CommunityBook`], held payments only, no link secrets).

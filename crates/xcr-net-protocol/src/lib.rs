@@ -56,7 +56,8 @@ pub mod rpc;
 pub mod rpc_family_guardian;
 pub mod rpc_key_rotation;
 pub mod rpc_node_update;
-pub mod rpc_vault_and_legacy;
+pub mod rpc_legacy;
+pub mod rpc_vault;
 #[cfg(any(test, feature = "release-suite"))]
 mod wire_test_kit;
 

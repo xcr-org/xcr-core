@@ -82,7 +82,7 @@ use xcr_sdk::text_parts::{
 };
 use xcr_sdk::{
     PaymentRequestUri, hex_decode_array, hex_encode, parallel_lane_pay_digest,
-    sign_parallel_lane_pay, verify_bundle_or_lane_sig,
+    sign_parallel_lane_pay, verify_lane_sig,
 };
 use xcr_types::{Address, Amount, EpochId, Hash32};
 

@@ -142,7 +142,7 @@ fn execute_contract_rpc_unchecked(
     now_unix: u64,
 ) -> io::Result<(NodeRpcResponse, bool)> {
     let ctx = HandlerCtx { now_unix };
-    if let Some(outcome) = xcr_ops::execute(chain, req, ledger, &xcr_ops::Ctx::new(rules, now_unix))
+    if let Some(outcome) = xcr_request_handlers::execute(chain, req, ledger, &xcr_request_handlers::Ctx::new(rules, now_unix))
     {
         return write_outcome(ledger, unsettled_fee_bits, outcome);
     }
@@ -161,7 +161,7 @@ fn execute_contract_rpc_unchecked(
             Ok((NodeRpcResponse::SwapOfferList { offers }, false))
         }
 
-        _ => crate::exchange_and_polls::execute_exchange_and_polls_rpc_at(
+        _ => crate::exchange::execute_exchange_rpc_at(
             chain,
             req,
             ledger,
@@ -172,19 +172,20 @@ fn execute_contract_rpc_unchecked(
     }
 }
 
-mod checks_and_swaps;
+mod checks;
+mod swaps;
 
-use checks_and_swaps::*;
-pub use xcr_ops::limited_keys::limited_key_states;
+use swaps::*;
+pub use xcr_request_handlers::limited_keys::limited_key_states;
 
 /// Pays out of every milestone pledge what has fallen due by `time_unix`, a seal's time, after
-/// the operations that seal lists (`xcr_ops::milestone_pledges::settle` decides), and returns
+/// the operations that seal lists (`xcr_request_handlers::milestone_pledges::settle` decides), and returns
 /// how many pledges changed.
 pub fn settle_milestone_pledges(
     ledger: &mut PersistentLedger,
     time_unix: u64,
 ) -> io::Result<usize> {
-    let records = xcr_ops::milestone_pledges::settle(ledger, time_unix);
+    let records = xcr_request_handlers::milestone_pledges::settle(ledger, time_unix);
     let changed = records.len();
     for record in records {
         ledger.append_nosync(record)?;
@@ -201,11 +202,11 @@ pub fn settle_milestone_pledges(
 pub(crate) fn write_outcome(
     ledger: &mut PersistentLedger,
     unsettled_fee_bits: &mut i64,
-    outcome: xcr_ops::Outcome,
+    outcome: xcr_request_handlers::Outcome,
 ) -> io::Result<(NodeRpcResponse, bool)> {
     match outcome {
-        xcr_ops::Outcome::Answer(response) => Ok((response, false)),
-        xcr_ops::Outcome::Write(change) => {
+        xcr_request_handlers::Outcome::Answer(response) => Ok((response, false)),
+        xcr_request_handlers::Outcome::Write(change) => {
             for split in &change.fees {
                 crate::add_unsettled_fee(unsettled_fee_bits, split);
             }

@@ -65,7 +65,7 @@ use xcr_types::{Address, Amount};
 
 use crate::load_wallet_seed;
 use crate::pq_wallet::pool_spending_key;
-use crate::vault_and_legacy_cli::{fetch_finalized_legacy_epoch, sweep_legacy_pool};
+use crate::legacy_cli::{fetch_finalized_legacy_epoch, sweep_legacy_pool};
 
 fn refused(e: impl ToString) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, e.to_string())
@@ -202,7 +202,7 @@ pub enum EstateStage {
 }
 
 /// Reads the stage from the node's status for the owner (only the owner can fetch it:
-/// [`crate::vault_and_legacy_cli::fetch_legacy_owner_status_with_seed`]).
+/// [`crate::legacy_cli::fetch_legacy_owner_status_with_seed`]).
 pub fn estate_stage(st: &LegacyOwnerStatusWire) -> EstateStage {
     if !st.has_policy {
         return EstateStage::NoPlan;

@@ -49,7 +49,7 @@ use xcr_cli::silent_sos::{
     remove_ward, send_drill, set_transfer_threshold, sos_cost, sos_guard_book_path, sos_kit_path,
     sweep_courier, watch,
 };
-use xcr_cli::vault_and_legacy_cli::fetch_vault_state;
+use xcr_cli::vault_cli::fetch_vault_state;
 use xcr_cli::{cli_sidecar_path, load_wallet_seed};
 
 use super::{CliOpts, fail};

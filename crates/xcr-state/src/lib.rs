@@ -49,7 +49,8 @@
 pub mod archival;
 pub mod cancel_copilots;
 pub mod cancellable_sends;
-pub mod guardian_and_family;
+pub mod family;
+pub mod guardian;
 pub mod handle_expiry;
 pub mod key_records;
 pub mod ledger_apply;
@@ -85,9 +86,8 @@ pub use cancel_copilots::StoredCopilot;
 pub use cancellable_sends::{
     CANCELLABLE_CANCELLED, CANCELLABLE_PENDING, CANCELLABLE_SETTLED, StoredCancellableSend,
 };
-pub use guardian_and_family::{
-    MAX_SPENDS_KEPT_PER_KEY, StoredGuardianKey, StoredLimitedKeyLimits, StoredLimitedKeySpend,
-};
+pub use family::{MAX_SPENDS_KEPT_PER_KEY, StoredLimitedKeyLimits, StoredLimitedKeySpend};
+pub use guardian::StoredGuardianKey;
 pub use key_records::TAG_SET_KEY_RECORD;
 pub use ledger_state::LedgerState;
 pub use legacy_splits::{

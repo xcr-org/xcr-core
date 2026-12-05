@@ -44,10 +44,8 @@ use std::path::Path;
 use std::process::{Child, Command, Stdio};
 
 use xcr_cli::WalletFile;
-use xcr_cli::deeds_and_endorsements::{
-    issue_deed_with_seed, list_deeds_and_endorsements, lookup_deed_or_endorsement,
-    send_deed_with_seed,
-};
+use xcr_cli::deeds::{issue_deed_with_seed, send_deed_with_seed};
+use xcr_cli::endorsements::{list_deeds_and_endorsements, lookup_deed_or_endorsement};
 use xcr_cli::deposit_filter::get_deposit_filter;
 use xcr_cli::ownership_panel::{
     LookupResult, OwnershipCommand, OwnershipCtx, OwnershipSnapshot, run,

@@ -47,11 +47,13 @@ use crate::deposit_filter::{
     set_deposit_filter_with_seed,
 };
 
-use crate::deeds_and_endorsements::{
-    CheckedEndorsement, DeedView, EndorsementView, WalletHoldings, check_endorsement_proof_text,
-    describe_deed_event, issue_deed_with_seed, issue_endorsement_with_seed, load_wallet_holdings,
-    lookup_deed_or_endorsement, parse_id, remember_issued_proof, revoke_endorsement_with_seed,
-    send_deed_with_seed,
+use crate::deeds::{
+    DeedView, describe_deed_event, issue_deed_with_seed, parse_id, send_deed_with_seed,
+};
+use crate::endorsements::{
+    CheckedEndorsement, EndorsementView, WalletHoldings, check_endorsement_proof_text,
+    issue_endorsement_with_seed, load_wallet_holdings, lookup_deed_or_endorsement,
+    remember_issued_proof, revoke_endorsement_with_seed,
 };
 
 /// What the panels can ask for. Commands that sign are sent only from a review's confirm.

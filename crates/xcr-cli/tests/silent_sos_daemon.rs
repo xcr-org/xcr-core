@@ -56,7 +56,7 @@ use xcr_cli::silent_sos::{
     SOS_CARRIER_AMOUNT, SOS_COURIER_FLOAT, add_ward, courier_balance, enrol_guardian,
     guardian_book, sos_carrier_fee, sos_cost, sos_guard_book_path, sos_kit_path,
 };
-use xcr_cli::vault_and_legacy_cli::{
+use xcr_cli::vault_cli::{
     fetch_vault_state, vault_emergency_cancel_with_seed, vault_queue_withdrawal_with_seed,
 };
 use xcr_cli::{

@@ -187,7 +187,7 @@ pub fn run_mesh_peer_with_reward_pubkey(
             loop {
                 if current_unix_secs() >= MAINNET_GENESIS_UNIX
                     && let Some(proof) =
-                        crate::vault_and_legacy::try_fetch_mainnet_bitcoin_genesis_chain()
+                        crate::btc_genesis_fetch::try_fetch_mainnet_bitcoin_genesis_chain()
                 {
                     let _ = tx.send(proof);
                     break;

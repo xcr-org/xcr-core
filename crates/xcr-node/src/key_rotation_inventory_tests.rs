@@ -42,7 +42,7 @@ use std::path::{Path, PathBuf};
 
 /// The crates whose sources run on a node and touch accounts.
 const SCANNED: &[&str] = &[
-    "xcr-ops/src",
+    "xcr-request-handlers/src",
     "xcr-node/src",
     "xcr-state/src",
     "xcr-storage/src",
@@ -52,15 +52,19 @@ const SCANNED: &[&str] = &[
 /// `_in` twin in `xcr-contracts`). Wallets keep using these; a node must not.
 const STATELESS_CALLS: &[&str] = &[
     "verify_pocket_sig(",
-    "verify_bundle_or_lane_sig(",
+    "verify_lane_sig(",
+    "verify_bundle_sig(",
     "verify_gift_or_burn_sig(",
-    "verify_gov_or_shield_sig(",
+    "verify_gov_sig(",
+    "verify_shield_sig(",
     "verify_free_transfer_sig(",
-    "verify_deed_or_endorsement_sig(",
+    "verify_deed_sig(",
+    "verify_endorsement_sig(",
     "verify_handle_sig(",
     "verify_price_sig(",
     "verify_pool_sig(",
-    "verify_owner_or_guardian_sig(",
+    "verify_owner_sig(",
+    "verify_guardian_sig(",
     "verify_allowance_open(",
     "verify_guardian_registration_sig(",
     "verify_limited_key_adjust_sig(",
@@ -79,27 +83,27 @@ const STATELESS_CALLS: &[&str] = &[
 /// for this account": `(file under crates/, the whole line, trimmed, reason)`.
 const EXCEPTIONS: &[(&str, &str, &str)] = &[
     (
-        "xcr-ops/src/cancel_copilot.rs",
+        "xcr-request-handlers/src/cancel_copilot.rs",
         "let cancel_id = copilot_cancel_digest(chain, send_id, sender, &copilot_pubkey.to_address());",
         "the co-pilot is a delegated key, registered and checked as a key, not as an account",
     ),
     (
-        "xcr-ops/src/restricted_keys.rs",
+        "xcr-request-handlers/src/restricted_keys.rs",
         "proxy_pubkey.to_address().short_hex(),",
         "names a delegated key in a message",
     ),
     (
-        "xcr-ops/src/restricted_keys.rs",
+        "xcr-request-handlers/src/restricted_keys.rs",
         "proxy_pubkey.to_address().short_hex()",
         "names a delegated key in a message",
     ),
     (
-        "xcr-ops/src/restricted_keys.rs",
+        "xcr-request-handlers/src/restricted_keys.rs",
         "let delegate = actor_pubkey.to_address();",
         "looks up a delegated key, which is stored under its own hash",
     ),
     (
-        "xcr-state/src/ledger_apply.rs",
+        "xcr-state/src/ledger_apply/keys.rs",
         "let del = pk.to_address();",
         "stores a delegated key under its own hash",
     ),
@@ -144,7 +148,7 @@ const EXCEPTIONS: &[(&str, &str, &str)] = &[
         "a seal proposal's committee signature, not an account's",
     ),
     (
-        "xcr-ops/src/limited_keys.rs",
+        "xcr-request-handlers/src/limited_keys.rs",
         "|| !actor_pubkey.verify(expected_spend.as_bytes(), &actor_sig)",
         "a limited key's spend: the session key is delegated and compared with the grant",
     ),
@@ -240,7 +244,7 @@ fn problems_on(file: &str, line: &str, may_act_near: bool, used: &mut [bool]) ->
         }
     }
     // A handler that checks a raw signature by an actor's key asks `may_act` right next to it.
-    if file.starts_with("xcr-ops/")
+    if file.starts_with("xcr-request-handlers/")
         && (code.contains("pubkey.verify(") || code.contains("sp_pk.verify("))
         && !may_act_near
     {
@@ -293,7 +297,7 @@ fn no_node_handler_matches_an_account_to_a_key_by_hashing_the_key() {
 #[test]
 fn the_inventory_scan_catches_a_hashed_key_comparison() {
     let mut used = vec![false; EXCEPTIONS.len()];
-    let htlc = "xcr-ops/src/htlc.rs";
+    let htlc = "xcr-request-handlers/src/htlc.rs";
     let hashed = "    if sender_pubkey.to_address() != *sender {";
     assert_eq!(problems_on(htlc, hashed, true, &mut used).len(), 1);
     let stateless = "    if !verify_pocket_sig(&d.public_key, &d.from, &id, &d.signature) {";
@@ -305,9 +309,9 @@ fn the_inventory_scan_catches_a_hashed_key_comparison() {
     assert!(problems_on(htlc, raw, true, &mut used).is_empty());
     // An exception excuses its own line in its own file only.
     let delegate = "let delegate = actor_pubkey.to_address();";
-    assert!(problems_on("xcr-ops/src/restricted_keys.rs", delegate, false, &mut used).is_empty());
+    assert!(problems_on("xcr-request-handlers/src/restricted_keys.rs", delegate, false, &mut used).is_empty());
     assert_eq!(problems_on(htlc, delegate, false, &mut used).len(), 1);
     assert!(is_test_source("xcr-node/src/key_rotation_tests.rs"));
     assert!(is_test_source("xcr-node/src/mesh_node/tests/seal.rs"));
-    assert!(!is_test_source("xcr-ops/src/htlc.rs"));
+    assert!(!is_test_source("xcr-request-handlers/src/htlc.rs"));
 }

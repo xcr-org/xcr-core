@@ -52,20 +52,25 @@
 //! a signature made for one network, or for an earlier run of the same network, verifies on no
 //! other. There is no way to compute one of them without a network.
 
+pub mod bundles;
+pub mod burn_receipts;
 pub mod cancel_copilot;
 pub mod cancellable_sends;
 pub mod checks;
 pub mod credscript;
-pub mod deeds_and_endorsements;
+pub mod deeds;
+pub mod deposit_filter;
+pub mod drops;
+pub mod endorsements;
 pub mod free_transfers;
 pub mod group_pledges;
 pub mod guardian_keys;
-pub mod held_payments_and_drops;
+pub mod held_payments;
 pub mod htlc_offers;
 pub mod key_rotation;
 pub mod keys;
-pub mod lanes_and_bundles;
-pub mod legacy_and_vault;
+pub mod lanes;
+pub mod legacy;
 pub mod limited_keys;
 pub mod liquidity_pools;
 pub mod metered_checks;
@@ -75,10 +80,11 @@ pub mod onchain_names;
 pub mod order_book;
 pub mod paychan;
 pub mod pocket_registration;
-pub mod polls_and_deposit_filter;
+pub mod polls;
 pub mod price_feeds;
 pub mod restricted_keys;
 pub mod tokens;
+pub mod vault;
 pub mod wire;
 
 mod release_probe;

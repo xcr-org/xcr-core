@@ -368,7 +368,7 @@ fn together_features_on_a_real_daemon() {
     assert!(!check_burn(&doctored.to_uri(), node).unwrap().on_chain);
 
     // --- Held payments: Carol isn't registered; she claims, and her pocket is created. ---
-    let carol_hex = xcr_sdk::hex_encode(carol.as_bytes());
+    let _carol_hex = xcr_sdk::hex_encode(carol.as_bytes());
     let to_carol = held_payment_recipient(&xcr_sdk::format_payable_address(&carol), node).unwrap();
     assert_eq!(to_carol, carol);
     let before = balance(alice, node);

@@ -282,10 +282,10 @@ struct Charge {
 /// node's contract router under `rules`, and reports what each charge burned and left for the
 /// seal. Money is conserved at every step.
 fn charge_every_late_path(name: &str, rules: &ProtocolRules) -> Vec<Charge> {
-    use xcr_contracts::legacy_and_vault::{
-        DEFAULT_SAFETY_VAULT_TIMELOCK_MS, legacy_set_policy_digest, sign_vault_or_legacy_owner,
-        vault_deposit_digest, vault_queue_withdrawal_digest,
-    };
+    use xcr_contracts::vault::{
+    DEFAULT_SAFETY_VAULT_TIMELOCK_MS, sign_vault_owner, vault_deposit_digest, vault_queue_withdrawal_digest,
+};
+use xcr_contracts::legacy::legacy_set_policy_digest;
     use xcr_net_link::{LegacySetPolicyWire, VaultDepositWire, VaultQueueWire};
 
     let chain = crate::test_chain();
@@ -311,7 +311,7 @@ fn charge_every_late_path(name: &str, rules: &ProtocolRules) -> Vec<Charge> {
         timelock_ms: DEFAULT_SAFETY_VAULT_TIMELOCK_MS,
         fee,
         salt: dep_salt,
-        sig: sign_vault_or_legacy_owner(&mut owner, &dep_id),
+        sig: sign_vault_owner(&mut owner, &dep_id),
     });
     let q_salt = [2u8; 16];
     let q_id = vault_queue_withdrawal_digest(&chain, &owner.address(), &bob, xcr(1), fee, &q_salt);
@@ -323,7 +323,7 @@ fn charge_every_late_path(name: &str, rules: &ProtocolRules) -> Vec<Charge> {
         amount: xcr(1),
         fee,
         salt: q_salt,
-        sig: sign_vault_or_legacy_owner(&mut owner, &q_id),
+        sig: sign_vault_owner(&mut owner, &q_id),
     });
     let p_salt = [3u8; 16];
     let p_id = legacy_set_policy_digest(&chain, &owner.address(), true, None, fee, &p_salt);
@@ -335,7 +335,7 @@ fn charge_every_late_path(name: &str, rules: &ProtocolRules) -> Vec<Charge> {
         policy: None,
         fee,
         salt: p_salt,
-        sig: sign_vault_or_legacy_owner(&mut owner, &p_id),
+        sig: sign_vault_owner(&mut owner, &p_id),
     });
     let (handle, actor, actor_pk, handle_fee, h_id, h_sig) =
         xcr_contracts::onchain_names::sign_handle_register(
@@ -448,7 +448,7 @@ fn every_charge_path_leaves_its_whole_fee_for_the_seal_under_a_supply_floor() {
     }
 }
 
-/// No handler splits a fee by hand: outside the one rule (`xcr_ops::charge_split`), nothing in
+/// No handler splits a fee by hand: outside the one rule (`xcr_request_handlers::charge_split`), nothing in
 /// the node or the sealed operations calls `FeeSplit::compute`, which would burn at once on a
 /// network with a supply floor.
 #[test]
@@ -472,21 +472,21 @@ fn no_handler_splits_a_fee_outside_charge_split() {
     let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let mut found = Vec::new();
     scan(&crates.join("xcr-node/src"), &mut found);
-    scan(&crates.join("xcr-ops/src"), &mut found);
+    scan(&crates.join("xcr-request-handlers/src"), &mut found);
     // `lib.rs` is the one allowed call. Compare the path with one slash direction:
     // `read_dir` on Windows keeps a `/` from the joined prefix and a `\` after it.
     found.retain(|f| {
         let path = f.rsplit_once(':').map(|(p, _)| p).unwrap_or(f.as_str());
-        !path.replace('\\', "/").ends_with("xcr-ops/src/lib.rs")
+        !path.replace('\\', "/").ends_with("xcr-request-handlers/src/lib.rs")
     });
     assert!(
         found.is_empty(),
         "fees split outside charge_split: {found:?}"
     );
     assert!(
-        fs::read_to_string(crates.join("xcr-ops/src/lib.rs"))
+        fs::read_to_string(crates.join("xcr-request-handlers/src/lib.rs"))
             .unwrap()
             .contains("FeeSplit::compute(fee)"),
-        "the one rule is still in xcr-ops"
+        "the one rule is still in xcr-request-handlers"
     );
 }

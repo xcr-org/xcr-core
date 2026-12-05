@@ -37,7 +37,8 @@
 mod archival;
 mod cancel_copilots;
 mod cancellable_sends;
-mod guardian_and_family;
+mod family;
+mod guardian;
 mod key_records;
 mod legacy_splits;
 mod milestone_pledges;

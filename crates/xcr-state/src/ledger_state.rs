@@ -43,9 +43,8 @@ use xcr_types::{Address, Amount, EpochId, Hash32, VaultState};
 use crate::archival::ArchivedPocketStub;
 use crate::cancel_copilots::StoredCopilot;
 use crate::cancellable_sends::StoredCancellableSend;
-use crate::guardian_and_family::{
-    StoredGuardianKey, StoredLimitedKeyLimits, StoredLimitedKeySpend,
-};
+use crate::family::{StoredLimitedKeyLimits, StoredLimitedKeySpend};
+use crate::guardian::StoredGuardianKey;
 use crate::legacy_splits::StoredLegacyState;
 use crate::offline_allowances::StoredOfflineAllowance;
 use crate::radix_merkle::RadixMerkleSet;

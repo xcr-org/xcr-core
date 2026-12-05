@@ -4,7 +4,7 @@
 
 ## Status
 
-**Key rotation is built, dormant until a signalled upgrade, and not available on any network until then.** Every node carries the whole feature: the rule, the ledger record, the requests, the handler changes in §2, and the answers to the design problems in §4. It is switched off by one rule-table field, and a node refuses every key change with a message that says so (`xcr_ops::key_rotation::NOT_ACTIVE`). While it is off, no account has a key record, so behaviour, state roots and wire formats are byte for byte what they were before it was built: `aux_commitment` is zero on every Pocket, and every check of "may this key act for this account" answers exactly "the key hashes to the address".
+**Key rotation is built, dormant until a signalled upgrade, and not available on any network until then.** Every node carries the whole feature: the rule, the ledger record, the requests, the handler changes in §2, and the answers to the design problems in §4. It is switched off by one rule-table field, and a node refuses every key change with a message that says so (`xcr_request_handlers::key_rotation::NOT_ACTIVE`). While it is off, no account has a key record, so behaviour, state roots and wire formats are byte for byte what they were before it was built: `aux_commitment` is zero on every Pocket, and every check of "may this key act for this account" answers exactly "the key hashes to the address".
 
 **Until it activates, an exposed key cannot be retired.** Mainnet launches without rotation. A user or operator whose key may have been seen by someone else must move the funds to a new wallet, which shows on the ledger that the old wallet was emptied at that moment. The steps, what the move reveals and how to reveal less are in [GETTING_STARTED.md](GETTING_STARTED.md) §6 (for users) and [RELEASE_AND_OPERATIONS.md](RELEASE_AND_OPERATIONS.md) §4, item 5 (for node, gateway and release operators).
 
@@ -22,7 +22,7 @@
 | The rule: `KeyRecord`, `authorised_spend_key`, `may_act`, `verify_account_sig_in`, `check_key_rotation`, `check_escape_root_registration`, `key_record_commitment` | `crates/xcr-contracts/src/key_rotation.rs`, specified in [FORMAL_SPECIFICATION.md](FORMAL_SPECIFICATION.md) §8.5 |
 | Ledger-aware forms of every helper in §2.1 (`verify_pocket_sig_in`, `DigitalCheck::from_bytes_in`, …); the stateless forms stay for wallets | `crates/xcr-contracts` |
 | The record in the ledger, `LedgerState::key_records`, and its write-ahead-log record `SetKeyRecord` (tag 57) | `crates/xcr-state/src/key_records.rs` |
-| The requests `RotateAccountKey` (213), `RegisterEscapeKey` (214), `GetKeyRecord` (215) and the reply `KeyRecordInfo` (126) | `crates/xcr-net-protocol/src/rpc_key_rotation.rs`, `crates/xcr-ops/src/key_rotation.rs` |
+| The requests `RotateAccountKey` (213), `RegisterEscapeKey` (214), `GetKeyRecord` (215) and the reply `KeyRecordInfo` (126) | `crates/xcr-net-protocol/src/rpc_key_rotation.rs`, `crates/xcr-request-handlers/src/key_rotation.rs` |
 | The payment path, vote pruning, catch-up sync and reward crediting | `crates/xcr-node/src/mesh_node/` (`payment_verify.rs`, `payment_guards.rs`, `sync_handlers.rs`, `seal_apply.rs`) |
 | Wallet and command line: `key-change`, `escape-key-register [--escape-only]`, `key-record` | `crates/xcr-sdk/src/key_rotation.rs`, `crates/xcr-wallet/src/key_change.rs`, `crates/xcr-cli/src/commands/key_change.rs` |
 | Tests: dormant on every network; an activated change hands every power to the new key in one seal; escape-signed only; multisig and archived accounts refused; the record travels through the log, a restart, a compaction, a snapshot, an archive and a revival; the command line against a devnet node; the inventory scan | `crates/xcr-node/src/key_rotation_tests.rs`, `crates/xcr-storage/src/state_tests/key_records.rs`, `crates/xcr-cli/tests/key_change_daemon.rs`, `crates/xcr-node/src/key_rotation_inventory_tests.rs` |
@@ -39,7 +39,7 @@
 
 This document lists every place that decides "may this key act for this address", and the design problems found while listing them, with what was built for each. A missed place would be a back door: after an account rotates away from a stolen key, any handler that still accepted "the key hashes to the address" would still accept the stolen key. A test now keeps the list (§2).
 
-Places are given as a file and a function name. Paths under `xcr-contracts/`, `xcr-node/`, `xcr-ops/`, `xcr-storage/` and `xcr-sdk/` are relative to `crates/`.
+Places are given as a file and a function name. Paths under `xcr-contracts/`, `xcr-node/`, `xcr-request-handlers/`, `xcr-storage/` and `xcr-sdk/` are relative to `crates/`.
 
 ## 1. The rule in one paragraph
 
@@ -47,7 +47,7 @@ Under the rule, the ledger keeps `KeyRecord { generation, active_pubkey, escape_
 
 ## 2. Inventory: where a key was matched to an address
 
-**Done.** Every place below now asks the ledger: the helpers in §2.1 have `_in` forms that take the ledger's key records, and every handler calls them or `may_act`. `no_node_handler_matches_an_account_to_a_key_by_hashing_the_key` (`xcr-node/src/key_rotation_inventory_tests.rs`) scans the non-test sources of `xcr-ops`, `xcr-headless-node`, `xcr-state` and `xcr-storage` and fails on any `to_address()`, any stateless helper from §2.1, or any raw signature check by an actor's key without `may_act` next to it, outside a listed exception with its reason. The exceptions are opening an account (an address is born from its first key; `account_ops::register` asks `may_act` too, which is the same thing for an account with no record), delegated keys (limited, restricted and trade keys, co-pilots, stored and looked up under their own hash), and node identities (share authors, validator key bundles, reward keys). The tables below are the inventory as it stood before the change.
+**Done.** Every place below now asks the ledger: the helpers in §2.1 have `_in` forms that take the ledger's key records, and every handler calls them or `may_act`. `no_node_handler_matches_an_account_to_a_key_by_hashing_the_key` (`xcr-node/src/key_rotation_inventory_tests.rs`) scans the non-test sources of `xcr-request-handlers`, `xcr-headless-node`, `xcr-state` and `xcr-storage` and fails on any `to_address()`, any stateless helper from §2.1, or any raw signature check by an actor's key without `may_act` next to it, outside a listed exception with its reason. The exceptions are opening an account (an address is born from its first key; `account_ops::register` asks `may_act` too, which is the same thing for an account with no record), delegated keys (limited, restricted and trade keys, co-pilots, stored and looked up under their own hash), and node identities (share authors, validator key bundles, reward keys). The tables below are the inventory as it stood before the change.
 
 ### 2.1 The helpers in `xcr-contracts` that hide the comparison
 
@@ -56,11 +56,11 @@ Each of these is `pubkey.to_address() == actor && pubkey.verify(digest, sig)`. T
 | File | Function |
 | :--- | :--- |
 | `xcr-contracts/src/keys.rs` | `verify_pocket_sig` |
-| `xcr-contracts/src/lanes_and_bundles.rs` | `verify_bundle_or_lane_sig` |
+| `xcr-contracts/src/lanes/` and `xcr-contracts/src/bundles.rs` | `verify_lane_sig`, `verify_bundle_sig` |
 | `xcr-contracts/src/held_payments_and_drops.rs` | `verify_gift_or_burn_sig` |
 | `xcr-contracts/src/polls_and_deposit_filter.rs` | `verify_gov_or_shield_sig` |
 | `xcr-contracts/src/free_transfers.rs` | `verify_free_transfer_sig` |
-| `xcr-contracts/src/deeds_and_endorsements.rs` | `verify_deed_or_endorsement_sig` |
+| `xcr-contracts/src/deeds.rs` and `xcr-contracts/src/endorsements.rs` | `verify_deed_sig`, `verify_endorsement_sig` |
 | `xcr-contracts/src/onchain_names.rs` | `verify_handle_sig` |
 | `xcr-contracts/src/price_feeds.rs` | `verify_price_sig` |
 | `xcr-contracts/src/liquidity_pools.rs` | `verify_pool_sig` |
@@ -76,72 +76,72 @@ Each of these is `pubkey.to_address() == actor && pubkey.verify(digest, sig)`. T
 | `xcr-contracts/src/restricted_keys.rs` | `verify_restricted_key_sig`, `verify_trade_key_bind` |
 | `xcr-contracts/src/cancel_copilot.rs` | `SignedCopilotRegistration::verify` |
 
-### 2.2 Contract operations: `xcr-ops/src/` (and the node's swap offer book)
+### 2.2 Contract operations: `xcr-request-handlers/src/` (and the node's swap offer book)
 
 | File | Function | What is compared |
 | :--- | :--- | :--- |
-| `xcr-ops/src/htlc.rs` | `htlc::lock` | `sender_pubkey.to_address() != *sender` |
-| `xcr-ops/src/paychan.rs` | `paychan::open` | `payer_pubkey.to_address() != *payer`; the key is then stored on the channel (§3) |
-| `xcr-ops/src/paychan.rs` | `paychan::close`, `paychan::close_sub_bit` | voucher signature against the stored `ch.payer_pubkey` (no hash comparison; §3) |
-| `xcr-ops/src/checks.rs` | `checks::cash_or_cancel` | `DigitalCheck::from_bytes` (drawer key hashes to drawer); cancel: `actor_pubkey.to_address() != chk.drawer`; cash: `actor_pubkey.to_address() != chk.payee` |
+| `xcr-request-handlers/src/htlc.rs` | `htlc::lock` | `sender_pubkey.to_address() != *sender` |
+| `xcr-request-handlers/src/paychan.rs` | `paychan::open` | `payer_pubkey.to_address() != *payer`; the key is then stored on the channel (§3) |
+| `xcr-request-handlers/src/paychan.rs` | `paychan::close`, `paychan::close_sub_bit` | voucher signature against the stored `ch.payer_pubkey` (no hash comparison; §3) |
+| `xcr-request-handlers/src/checks.rs` | `checks::cash_or_cancel` | `DigitalCheck::from_bytes` (drawer key hashes to drawer); cancel: `actor_pubkey.to_address() != chk.drawer`; cash: `actor_pubkey.to_address() != chk.payee` |
 | `xcr-node/src/contracts/checks_and_swaps.rs` | `handle_post_swap_offer` | `AtomicSwapOffer::from_bytes` (maker key hashes to maker) |
-| `xcr-ops/src/metered_checks.rs` | `metered_checks::cash_or_cancel` | `check_metered_cash`, `check_metered_cancel` (§2.1) |
-| `xcr-ops/src/script_vaults.rs` | `script_vaults::lock` | `depositor_pubkey.to_address() != *depositor` |
-| `xcr-ops/src/limited_keys.rs` | `limited_keys::execute` | `LimitedKeyGrant::from_bytes` (owner key hashes to owner, and the owner key is inside the grant id); revoke: `actor_pubkey.to_address() != grant.owner`; fee sponsor: `sp_pk.to_address() != *sp_addr`. The spend itself compares `*actor_pubkey != grant.session_pubkey`, a delegated key that rotation does not affect |
-| `xcr-ops/src/tokens.rs` | `tokens::issue` | `TokenIssue::verify` |
-| `xcr-ops/src/tokens.rs` | `tokens::send` | `sender_pubkey.to_address() != *sender` |
-| `xcr-ops/src/group_pledges.rs` | `group_pledges::create` | `creator_pubkey.to_address() != *creator` |
-| `xcr-ops/src/group_pledges.rs` | `group_pledges::join` | `backer_pubkey.to_address() != *backer` |
-| `xcr-ops/src/milestone_pledges.rs` | `milestone_pledges::create` | `creator_pubkey.to_address() != *creator` |
-| `xcr-ops/src/milestone_pledges.rs` | `milestone_pledges::join`, `milestone_pledges::veto` | `backer_pubkey.to_address() != *backer` |
+| `xcr-request-handlers/src/metered_checks.rs` | `metered_checks::cash_or_cancel` | `check_metered_cash`, `check_metered_cancel` (§2.1) |
+| `xcr-request-handlers/src/script_vaults.rs` | `script_vaults::lock` | `depositor_pubkey.to_address() != *depositor` |
+| `xcr-request-handlers/src/limited_keys.rs` | `limited_keys::execute` | `LimitedKeyGrant::from_bytes` (owner key hashes to owner, and the owner key is inside the grant id); revoke: `actor_pubkey.to_address() != grant.owner`; fee sponsor: `sp_pk.to_address() != *sp_addr`. The spend itself compares `*actor_pubkey != grant.session_pubkey`, a delegated key that rotation does not affect |
+| `xcr-request-handlers/src/tokens.rs` | `tokens::issue` | `TokenIssue::verify` |
+| `xcr-request-handlers/src/tokens.rs` | `tokens::send` | `sender_pubkey.to_address() != *sender` |
+| `xcr-request-handlers/src/group_pledges.rs` | `group_pledges::create` | `creator_pubkey.to_address() != *creator` |
+| `xcr-request-handlers/src/group_pledges.rs` | `group_pledges::join` | `backer_pubkey.to_address() != *backer` |
+| `xcr-request-handlers/src/milestone_pledges.rs` | `milestone_pledges::create` | `creator_pubkey.to_address() != *creator` |
+| `xcr-request-handlers/src/milestone_pledges.rs` | `milestone_pledges::join`, `milestone_pledges::veto` | `backer_pubkey.to_address() != *backer` |
 
 No account key is checked by `htlc::claim`, `htlc::refund` (a preimage or the expiry decides), `script_vaults::spend` (the script's witness decides) or `group_pledges::finalize`.
 
-### 2.3 Exchange, identity and polls: `xcr-ops/src/`
+### 2.3 Exchange, identity and polls: `xcr-request-handlers/src/`
 
 | File | Function | Helper |
 | :--- | :--- | :--- |
-| `xcr-ops/src/orders.rs` | `orders::place` | `LimitOrder::verify` |
-| `xcr-ops/src/orders.rs` | `orders::cancel` | `verify_bundle_or_lane_sig` |
-| `xcr-ops/src/token_payments.rs` | `token_payments::converting_payment`, `token_payments::token_fee_transfer` | `verify_bundle_or_lane_sig` |
-| `xcr-ops/src/handles.rs` | `handles::register_or_transfer`, `handles::release` | `verify_handle_sig`; the register and transfer operation stores `owner_pubkey` on the handle (§3) |
-| `xcr-ops/src/lanes_and_bundles.rs` | `lanes_and_bundles::lane_pay`, `lanes_and_bundles::lane_advance`, `lanes_and_bundles::bundle` | `verify_bundle_or_lane_sig` |
-| `xcr-ops/src/deeds_and_endorsements.rs` | `deeds_and_endorsements::issue_or_transfer_deed`, `deeds_and_endorsements::issue_or_revoke_endorsement` | `verify_deed_or_endorsement_sig` |
-| `xcr-ops/src/polls.rs` | `polls::action` | `verify_gov_or_shield_sig` |
-| `xcr-ops/src/deposit_filter.rs` | `deposit_filter::set` | `verify_gov_or_shield_sig` |
+| `xcr-request-handlers/src/orders.rs` | `orders::place` | `LimitOrder::verify` |
+| `xcr-request-handlers/src/orders.rs` | `orders::cancel` | `verify_bundle_or_lane_sig` |
+| `xcr-request-handlers/src/token_payments.rs` | `token_payments::converting_payment`, `token_payments::token_fee_transfer` | `verify_bundle_or_lane_sig` |
+| `xcr-request-handlers/src/handles.rs` | `handles::register_or_transfer`, `handles::release` | `verify_handle_sig`; the register and transfer operation stores `owner_pubkey` on the handle (§3) |
+| `xcr-request-handlers/src/lanes/` and `xcr-request-handlers/src/bundles.rs` | `lanes::lane_pay`, `lanes::lane_advance`, `bundles::bundle` | `verify_lane_sig`, `verify_bundle_sig` |
+| `xcr-request-handlers/src/deeds.rs` and `xcr-request-handlers/src/endorsements.rs` | `deeds::issue_or_transfer_deed`, `endorsements::issue_or_revoke_endorsement` | `verify_deed_sig`, `verify_endorsement_sig` |
+| `xcr-request-handlers/src/polls.rs` | `polls::action` | `verify_gov_or_shield_sig` |
+| `xcr-request-handlers/src/deposit_filter.rs` | `deposit_filter::set` | `verify_gov_or_shield_sig` |
 
-### 2.4 Pools and onboarding: `xcr-ops/src/`
+### 2.4 Pools and onboarding: `xcr-request-handlers/src/`
 
 | File | Function | Helper or comparison |
 | :--- | :--- | :--- |
-| `xcr-ops/src/liquidity_pools.rs` | `liquidity_pools::pool_liquidity` | `verify_pool_sig` |
-| `xcr-ops/src/best_price_swap.rs` | `best_price_swap::swap` | `verify_pool_sig` |
-| `xcr-ops/src/prices.rs` | `prices::submit_report`, `prices::local_currency_payment` | `verify_price_sig` |
-| `xcr-ops/src/free_transfers.rs` | `free_transfers::transfer` | `verify_free_transfer_sig` |
-| `xcr-ops/src/held_payments.rs` | `held_payments::create`, `held_payments::claim_or_reclaim` | `verify_gift_or_burn_sig` |
-| `xcr-ops/src/drops.rs` | `drops::create` | `verify_gift_or_burn_sig` |
-| `xcr-ops/src/drops.rs` | `drops::claim`, `drops::reclaim` | `actor_pubkey.to_address() != *actor` |
-| `xcr-ops/src/burns.rs` | `burns::burn_with_receipt` | `verify_gift_or_burn_sig` (two accepted forms) |
-| `xcr-ops/src/restricted_keys.rs` | `restricted_keys::bind_or_use` | bind: `actor_pubkey.to_address() != *owner` with `verify_restricted_key_sig`. Use: the delegate is looked up by `actor_pubkey.to_address()` in `role_proxies` and compared with the bound key (a delegated key that rotation does not affect, but see §3) |
-| `xcr-ops/src/restricted_keys.rs` | `restricted_keys::bind_trade_key` | `verify_trade_key_bind` |
+| `xcr-request-handlers/src/liquidity_pools.rs` | `liquidity_pools::pool_liquidity` | `verify_pool_sig` |
+| `xcr-request-handlers/src/best_price_swap.rs` | `best_price_swap::swap` | `verify_pool_sig` |
+| `xcr-request-handlers/src/prices.rs` | `prices::submit_report`, `prices::local_currency_payment` | `verify_price_sig` |
+| `xcr-request-handlers/src/free_transfers.rs` | `free_transfers::transfer` | `verify_free_transfer_sig` |
+| `xcr-request-handlers/src/held_payments.rs` | `held_payments::create`, `held_payments::claim_or_reclaim` | `verify_gift_or_burn_sig` |
+| `xcr-request-handlers/src/drops.rs` | `drops::create` | `verify_gift_or_burn_sig` |
+| `xcr-request-handlers/src/drops.rs` | `drops::claim`, `drops::reclaim` | `actor_pubkey.to_address() != *actor` |
+| `xcr-request-handlers/src/burns.rs` | `burns::burn_with_receipt` | `verify_gift_or_burn_sig` (two accepted forms) |
+| `xcr-request-handlers/src/restricted_keys.rs` | `restricted_keys::bind_or_use` | bind: `actor_pubkey.to_address() != *owner` with `verify_restricted_key_sig`. Use: the delegate is looked up by `actor_pubkey.to_address()` in `role_proxies` and compared with the bound key (a delegated key that rotation does not affect, but see §3) |
+| `xcr-request-handlers/src/restricted_keys.rs` | `restricted_keys::bind_trade_key` | `verify_trade_key_bind` |
 
 ### 2.5 Other `xcr-headless-node` files
 
 | File | Function | What is compared |
 | :--- | :--- | :--- |
-| `xcr-ops/src/cancellable_sends.rs` | `cancellable_sends::create`, `cancellable_sends::cancel` | `verify_gift_or_burn_sig` |
-| `xcr-ops/src/cancel_copilot.rs` | `cancel_copilot::register` | `verify_gift_or_burn_sig` (owner key). The co-pilot's `cancel_copilot::cancel` is checked against the key stored on the send, which rotation does not affect (§3) |
-| `xcr-ops/src/vault.rs` | `vault::deposit`, `vault::queue_withdrawal` | `verify_owner_or_guardian_sig` (owner) |
-| `xcr-ops/src/vault.rs` | `vault::emergency_cancel` | `verify_owner_or_guardian_sig` (owner or guardian root) |
-| `xcr-ops/src/legacy_policy.rs` | `legacy_policy::set_policy`, `legacy_policy::heartbeat` | `verify_owner_or_guardian_sig` (owner) |
-| `xcr-ops/src/legacy_policy.rs` | `legacy_policy::cancel_claim` | `verify_owner_or_guardian_sig` (owner or guardian root) |
-| `xcr-ops/src/guardian_and_family.rs` | `register_guardian_key` (through `guardian_and_family::execute`) | `verify_guardian_registration_sig` |
-| `xcr-ops/src/guardian_and_family.rs` | `adjust_limited_key` (through `guardian_and_family::execute`) | `verify_limited_key_adjust_sig` |
-| `xcr-ops/src/offline_allowance.rs` | `offline_allowance::open` | `verify_allowance_open`; the handler stores `owner_pubkey` on the allowance (§3) |
-| `xcr-ops/src/offline_allowance.rs` | `offline_allowance::claim` | `OfflinePayment::verify_signature` and `p.terms.owner_pubkey != a.owner_pubkey`; also `recipient_pubkey ... to_address() == p.recipient`, which opens the recipient's Pocket with that key |
-| `xcr-ops/src/pq_pool.rs` | `pq_pool::transact` | `verify_pocket_sig` on a deposit |
-| `xcr-ops/src/account_ops.rs` | `account_ops::register` | `public_key.to_address() != address` (opening a Pocket: stays as it is, an address is still born from its first key) |
-| `xcr-ops/src/account_ops.rs` | `account_ops::claim_stealth` | `claimant_pubkey.to_address() != claimant_pocket` |
+| `xcr-request-handlers/src/cancellable_sends.rs` | `cancellable_sends::create`, `cancellable_sends::cancel` | `verify_gift_or_burn_sig` |
+| `xcr-request-handlers/src/cancel_copilot.rs` | `cancel_copilot::register` | `verify_gift_or_burn_sig` (owner key). The co-pilot's `cancel_copilot::cancel` is checked against the key stored on the send, which rotation does not affect (§3) |
+| `xcr-request-handlers/src/vault.rs` | `vault::deposit`, `vault::queue_withdrawal` | `verify_owner_or_guardian_sig` (owner) |
+| `xcr-request-handlers/src/vault.rs` | `vault::emergency_cancel` | `verify_owner_or_guardian_sig` (owner or guardian root) |
+| `xcr-request-handlers/src/legacy_policy.rs` | `legacy_policy::set_policy`, `legacy_policy::heartbeat` | `verify_owner_or_guardian_sig` (owner) |
+| `xcr-request-handlers/src/legacy_policy.rs` | `legacy_policy::cancel_claim` | `verify_owner_or_guardian_sig` (owner or guardian root) |
+| `xcr-request-handlers/src/guardian.rs` | `register_guardian_key` (through `guardian::execute`) | `verify_guardian_registration_sig` |
+| `xcr-request-handlers/src/family.rs` | `adjust_limited_key` (through `family::execute`) | `verify_limited_key_adjust_sig` |
+| `xcr-request-handlers/src/offline_allowance.rs` | `offline_allowance::open` | `verify_allowance_open`; the handler stores `owner_pubkey` on the allowance (§3) |
+| `xcr-request-handlers/src/offline_allowance.rs` | `offline_allowance::claim` | `OfflinePayment::verify_signature` and `p.terms.owner_pubkey != a.owner_pubkey`; also `recipient_pubkey ... to_address() == p.recipient`, which opens the recipient's Pocket with that key |
+| `xcr-request-handlers/src/pq_pool.rs` | `pq_pool::transact` | `verify_pocket_sig` on a deposit |
+| `xcr-request-handlers/src/account_ops.rs` | `account_ops::register` | `public_key.to_address() != address` (opening a Pocket: stays as it is, an address is still born from its first key) |
+| `xcr-request-handlers/src/account_ops.rs` | `account_ops::claim_stealth` | `claimant_pubkey.to_address() != claimant_pocket` |
 | `xcr-node/src/mesh_node/payment_verify.rs` | `SenderKey::of` | **The payment path.** A `FastTransfer` is checked against `ledger.pockets[from].public_key` and `ledger.key_bundles[from]`, copied for a worker thread. The comment says "An address is the hash of its key, so neither changes while the check runs", which rotation makes false |
 | `xcr-node/src/mesh_node/fast_pay.rs` | `check_fast_transfer_signature` | `verify_account_spend` with that copied key |
 | `xcr-node/src/mesh_node/sync_handlers.rs` | `on_sync_chunk_response` | **State sync.** Refuses a peer's whole state if any Pocket has `public_key.to_address() != addr`. A node catching up would refuse every honest peer once one account has rotated |
@@ -154,8 +154,8 @@ Not account keys, and not affected: miner and validator identity (a share's auth
 | :--- | :--- | :--- |
 | `records.rs`, `wal_record.rs` | `StoredPocket`, `WalRecord::UpsertPocket` | a Pocket stores its `public_key`; nothing lets it change |
 | `ledger.rs` | `spenders_of` | treats an `UpsertPocket` that keeps the held `public_key` and `aux_commitment` and only raises the balance as a credit. A record that changed either counts as spending, which is right, but the seal must then reserve the Pocket ([CONSENSUS_PONC.md](CONSENSUS_PONC.md) §4.2.2 already refuses a record that would "change how such a Pocket may spend") |
-| `ledger_apply.rs`, `ledger_queries.rs` | `PublishKeyBundle`, `key_bundle_fits`, `key_bundle_matches` | one key bundle per address, recorded once (`or_insert`), and only if it hashes to the Pocket's key. After a rotation the old bundle must be replaced by the new key's |
-| `ledger_apply.rs` | `apply_in_memory` (`UpsertRestrictedKey`) | restricted keys are stored under `(owner, proxy_pubkey.to_address())` |
+| `ledger_apply/`, `ledger_queries.rs` | `PublishKeyBundle`, `key_bundle_fits`, `key_bundle_matches` | one key bundle per address, recorded once (`or_insert`), and only if it hashes to the Pocket's key. After a rotation the old bundle must be replaced by the new key's |
+| `ledger_apply/` | `apply_in_memory` (`UpsertRestrictedKey`) | restricted keys are stored under `(owner, proxy_pubkey.to_address())` |
 | `archival.rs` | `revive_archived_pocket` | refuses a leaf with `public_key.to_address() != address` |
 | `archival.rs` | `archive_pockets`, `apply_archive_mem` | an archived leaf carries the Pocket's `public_key` and its `aux_commitment`; a revived Pocket gets the leaf's key and keeps the commitment |
 | `state_leaves.rs` | `pocket_leaf_hash` | the Pocket's state leaf commits to address, balance, nonce, daily limit, daily spend, current day and `aux_commitment`. It does **not** commit to the key: today the address pins it (the address is the key's hash), which stops holding once a key can rotate. Until a key record is committed, through the reserved slot or through a leaf of its own, two nodes could disagree about who may spend and still agree on the root |
@@ -168,7 +168,7 @@ Not account keys, and not affected: miner and validator identity (a share's auth
 | **Pre-signed instruments signed by the old key** (lane payments and subscription schedules, cheques, limit orders not yet placed, bundles) | Verified when they are sent | **Yes: they stop working.** | If the old key was stolen, the thief may have pre-signed anything. The owner signs again with the new key. A subscription must be handed over again. |
 | **Open pay channels** | `StoredPayChannel.payer_pubkey` (`records.rs`), set at open | **No.** | A voucher is checked against the key stored on the channel. The payee holds vouchers signed by that key and must be able to close with them. The cost: a thief with the old key can sign vouchers on channels the owner already opened, up to each deposit, and only to each channel's own payee. An owner rotating after a theft should expect open channels to be spent. |
 | **Offline allowances** | `StoredOfflineAllowance.owner_pubkey` (`offline_allowances.rs`), compared at claim | **No.** | Same reasoning: payments already handed over offline must stay claimable; the allowance bounds the loss. |
-| **Limited keys (family, app, agent)** | The owner's key is inside the grant (`LimitedKeyGrant.owner_pubkey`, part of the grant id). The grant is not stored: it is presented with every spend and checked again (`xcr_ops::limited_keys::execute`, `LimitedKeyGrant::verify_grant`) | **Yes: grants signed by the old key stop working**, once that check uses the predicate. The owner issues new grants with the new key. | Keeping old grants alive would mean accepting the old key's signature for ever, including on grants a thief issued before the rotation, and nobody can list those because grants are not on the ledger until first used. The cost is that a child's or an app's key stops working at the rotation until the owner re-issues it; the wallet should do that in the same step. Left as it is today, the check would be wrong in both directions after a rotation: it would accept grants signed by the first key and refuse grants signed by the new one. |
+| **Limited keys (family, app, agent)** | The owner's key is inside the grant (`LimitedKeyGrant.owner_pubkey`, part of the grant id). The grant is not stored: it is presented with every spend and checked again (`xcr_request_handlers::limited_keys::execute`, `LimitedKeyGrant::verify_grant`) | **Yes: grants signed by the old key stop working**, once that check uses the predicate. The owner issues new grants with the new key. | Keeping old grants alive would mean accepting the old key's signature for ever, including on grants a thief issued before the rotation, and nobody can list those because grants are not on the ledger until first used. The cost is that a child's or an app's key stops working at the rotation until the owner re-issues it; the wallet should do that in the same step. Left as it is today, the check would be wrong in both directions after a rotation: it would accept grants signed by the first key and refuse grants signed by the new one. |
 | **Restricted keys (poll, trade)** | `role_proxies[(owner, hash(proxy key))]` | **No.** | They are separate keys with their own limits. Binding and revoking move to the new key. Same caveat: a thief may have bound one before the rotation; the wallet should list and revoke. |
 | **Co-pilot** | `StoredCopilot` (`cancel_copilots.rs`); a send's `copilot_at_creation` | **No.** | A separate person's key. Registering moves to the new key. |
 | **Vault guardian key** | `StoredGuardianKey` (WOTS+ root, with its own 24-hour rotation delay, `GUARDIAN_ROTATION_DELAY_SECS`) | **No.** | It exists to outlive a stolen account key. Registering a new one moves to the new account key and keeps its delay. |
@@ -198,10 +198,10 @@ Each problem is followed by what was built for it.
 4. **Archiving loses the rotation unless the record goes with the Pocket.** `archive_pockets` stores the Pocket's key in the leaf and `revive_archived_pocket` requires that key to hash to the address. A rotated account could not be revived at all; and if the key record were dropped at archiving, the revived Pocket would answer to its first key again. The archived leaf already carries the Pocket's `aux_commitment`. It must also carry, or be able to prove, the `KeyRecord` (generation, active key, escape root), and the revival check must use it.
 
     **Built:** the key record stays in the ledger when the Pocket is archived. Revival checks a rotated leaf's bundle against the record's key instead of the address, and the revived Pocket answers to the record's key and slot, never to its first key.
-5. **One key bundle per address, recorded once** (`PublishKeyBundle` in `ledger_apply.rs`, `key_bundle_fits` in `ledger_queries.rs`). The first hybrid payment publishes the 5 kB bundle and later ones rely on it. A rotation must remove the old bundle so the new key can publish its own; otherwise the new key's first payment is checked against the old bundle.
+5. **One key bundle per address, recorded once** (`PublishKeyBundle` in `ledger_apply/`, `key_bundle_fits` in `ledger_queries.rs`). The first hybrid payment publishes the 5 kB bundle and later ones rely on it. A rotation must remove the old bundle so the new key can publish its own; otherwise the new key's first payment is checked against the old bundle.
 
     **Built:** applying `SetKeyRecord` drops a bundle that is not the new key's; the new key publishes its own on its first payment.
-6. **A Pocket created later under the first key.** Reward crediting at a seal, offline claims (`offline_allowance::claim` in `xcr-ops`) and Pocket registration (`register_pocket` in `account_ops.rs`) create a Pocket from a key when the address has none. If a rotated account's Pocket ever stops existing while its key record is gone too (archiving, problem 4), any of these would re-create it under the first key. The key record must outlive the Pocket.
+6. **A Pocket created later under the first key.** Reward crediting at a seal, offline claims (`offline_allowance::claim` in `xcr-request-handlers`) and Pocket registration (`register_pocket` in `account_ops.rs`) create a Pocket from a key when the address has none. If a rotated account's Pocket ever stops existing while its key record is gone too (archiving, problem 4), any of these would re-create it under the first key. The key record must outlive the Pocket.
 
     **Built:** the record outlives the Pocket (problem 4), applying any Pocket record keeps the record's key and slot, reward crediting uses the record's key, and registration and offline claims ask `may_act`.
 7. **In the scenario the escape root exists for, the ordinary rotation path is the attack.** If hybrid signatures can be forged, a forger makes a routine certificate (outgoing-key signature and proof of possession both forged) before the owner uses the escape key. The escape root only helps if the network can switch routine rotation off (a rule-table flag that makes `RotationAuth::OutgoingSpendKey` invalid from an epoch on), or if owners can opt into "escape-signed rotations only". Neither exists. The pure rule is ready for it: the handler would refuse the `OutgoingSpendKey` form when the flag is set.

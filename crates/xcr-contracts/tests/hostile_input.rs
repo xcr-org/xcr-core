@@ -45,10 +45,10 @@ use xcr_contracts::checks::DigitalCheck;
 use xcr_contracts::credscript::{
     CredOp, CredScript, CredWitnessItem, decode_witness_stack, encode_witness_stack,
 };
-use xcr_contracts::deeds_and_endorsements::EndorsementProof;
-use xcr_contracts::held_payments_and_drops::decode_drop_uri;
+use xcr_contracts::endorsements::EndorsementProof;
+use xcr_contracts::drops::decode_drop_uri;
 use xcr_contracts::htlc_offers::AtomicSwapOffer;
-use xcr_contracts::lanes_and_bundles::{BundleOp, decode_bundle_ops, encode_bundle_ops};
+use xcr_contracts::bundles::{BundleOp, decode_bundle_ops, encode_bundle_ops};
 use xcr_contracts::limited_keys::LimitedKeyGrant;
 use xcr_contracts::metered_checks::{MeterReading, MeteredCheck};
 use xcr_contracts::offline_allowance::{OfflineAllowanceTerms, OfflinePayment};

@@ -33,7 +33,7 @@
 // ============================================================================================== //
 
 //! **Cancellable sends** on the node. The operations are sealed rules
-//! (`xcr_ops::cancellable_sends`, with the co-pilot's cancel in `xcr_ops::cancel_copilot`);
+//! (`xcr_request_handlers::cancellable_sends`, with the co-pilot's cancel in `xcr_request_handlers::cancel_copilot`);
 //! this module runs them for the contract dispatch, settles the sends that have fallen due at
 //! each seal, and answers `GetCancellableSends`.
 
@@ -51,7 +51,7 @@ use xcr_storage::{CANCELLABLE_CANCELLED, CANCELLABLE_SETTLED, WalRecord};
 #[cfg(test)]
 use xcr_types::{Address, Amount, Hash32};
 
-pub use xcr_ops::cancellable_sends::cancellable_sends_reply;
+pub use xcr_request_handlers::cancellable_sends::cancellable_sends_reply;
 
 /// Seconds since 1970 by this node's clock.
 pub fn unix_now_secs() -> u64 {
@@ -77,7 +77,7 @@ pub fn execute_cancellable_send_rpc(
         | NodeRpcRequest::CancelCancellableSend { .. }
         | NodeRpcRequest::RegisterCopilot { .. }
         | NodeRpcRequest::CopilotCancelSend { .. } => {
-            match xcr_ops::execute(chain, req, ledger, &xcr_ops::Ctx::new(rules, now_unix)) {
+            match xcr_request_handlers::execute(chain, req, ledger, &xcr_request_handlers::Ctx::new(rules, now_unix)) {
                 Some(outcome) => {
                     crate::contracts::write_outcome(ledger, unsettled_fee_bits, outcome)
                 }
@@ -92,14 +92,14 @@ pub fn execute_cancellable_send_rpc(
 }
 
 /// Settles every pending send whose deadline and grace have passed at `now_unix`, a seal's
-/// time (`xcr_ops::cancellable_sends::settle_due` decides): the recipient gets the amount and
+/// time (`xcr_request_handlers::cancellable_sends::settle_due` decides): the recipient gets the amount and
 /// it is final. Returns how many settled.
 pub fn settle_due_cancellable_sends(
     ledger: &mut PersistentLedger,
     rules: &ProtocolRules,
     now_unix: u64,
 ) -> io::Result<usize> {
-    let records = xcr_ops::cancellable_sends::settle_due(
+    let records = xcr_request_handlers::cancellable_sends::settle_due(
         ledger,
         rules.cancel_window.settle_grace_secs,
         now_unix,

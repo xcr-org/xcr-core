@@ -238,7 +238,8 @@ pub(crate) fn note_deed_in_journal(
 /// `xcr-cli deed-show --deed-id <64 hex> [--memo <content text>]`: a deed's details, whether
 /// `--memo` is the content it was issued for, and this wallet's own record of it.
 pub(crate) fn cmd_deed_show(opts: &CliOpts) {
-    use xcr_cli::deeds_and_endorsements::{lookup_deed_or_endorsement, parse_id};
+    use xcr_cli::deeds::parse_id;
+    use xcr_cli::endorsements::lookup_deed_or_endorsement;
     let id = parse_id(&opts.contract_id_hex).unwrap_or_else(|e| fail(&e));
     match lookup_deed_or_endorsement(id, opts.node_addr) {
         Ok((Some(d), _)) => {
@@ -282,7 +283,7 @@ pub(crate) fn cmd_endorse_verify(opts: &CliOpts) {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
-    match xcr_cli::deeds_and_endorsements::check_endorsement_proof_text(
+    match xcr_cli::endorsements::check_endorsement_proof_text(
         &opts.proof_arg,
         now,
         opts.node_addr,

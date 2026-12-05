@@ -201,7 +201,7 @@ pub(crate) fn cmd_unlock_genesis(opts: &CliOpts) {
 
 /// `xcr-cli unlock-genesis-headers --headers <hex> | --headers-file <path>`.
 pub(crate) fn cmd_unlock_genesis_headers(opts: &CliOpts) {
-    use xcr_cli::vault_and_legacy_cli::{
+    use xcr_cli::vault_cli::{
         parse_genesis_header_chain_hex, read_genesis_header_chain_file, unlock_genesis_with_headers,
     };
     xcr_sdk::set_explicit_admin_cookie_path(opts.admin_cookie_path.clone());

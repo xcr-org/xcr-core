@@ -262,7 +262,8 @@ impl LedgerState {
         }
         self.add_trade_key_leaves(&mut tree);
         locked_bits += self.offline_allowances_into_tree(&mut tree);
-        self.add_guardian_and_family_leaves(&mut tree);
+        self.add_guardian_leaves(&mut tree);
+        self.add_family_leaves(&mut tree);
         self.add_legacy_leaves(&mut tree);
         self.add_estate_escrow_leaves(&mut tree);
         locked_bits += cancellable_sends::accumulate(&self.cancellable_sends, &mut tree);

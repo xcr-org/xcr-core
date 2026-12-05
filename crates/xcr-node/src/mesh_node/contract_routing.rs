@@ -67,7 +67,18 @@ pub(super) fn run_contract_request(
     )? {
         return Ok(outcome);
     }
-    if let Some(outcome) = crate::vault_and_legacy::execute_vault_and_legacy_rpc(
+    if let Some(outcome) = crate::vault::execute_vault_rpc(
+        chain,
+        req,
+        ledger,
+        unsettled_fee_bits,
+        active_epoch,
+        now_unix,
+        rules_now,
+    )? {
+        return Ok(outcome);
+    }
+    if let Some(outcome) = crate::legacy::execute_legacy_rpc(
         chain,
         req,
         ledger,
@@ -246,7 +257,8 @@ pub(super) fn is_contract_query(req: &NodeRpcRequest) -> bool {
             | NodeRpcRequest::GetGuardianKey { .. }
             | NodeRpcRequest::GetFamilyPocket { .. }
             | NodeRpcRequest::GetKeyRecord { .. }
-    ) || crate::vault_and_legacy::is_vault_or_legacy_read_rpc(req)
+    ) || crate::vault::is_vault_read_rpc(req)
+        || crate::legacy::is_legacy_read_rpc(req)
 }
 
 /// Whether `req` is a contract operation: a request that changes contract state, which only a

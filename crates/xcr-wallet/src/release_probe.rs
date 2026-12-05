@@ -257,10 +257,10 @@ fn copilot_chain() -> Result<String, String> {
 }
 
 fn deeds_and_endorsements() -> Result<String, String> {
-    if crate::deeds_and_endorsements::check_deed_fields("EXPO", "Seat", "a ticket").is_err() {
+    if crate::deeds::check_deed_fields("EXPO", "Seat", "a ticket").is_err() {
         return fail("deeds_and_endorsements", "accept_fields");
     }
-    if crate::deeds_and_endorsements::check_deed_fields("EXPO", "Seat", "").is_ok() {
+    if crate::deeds::check_deed_fields("EXPO", "Seat", "").is_ok() {
         return fail("deeds_and_endorsements", "refuse_empty");
     }
     Ok(row("deeds_and_endorsements", "named_deed", "empty_content"))
@@ -438,7 +438,7 @@ fn helpers() -> Result<String, String> {
 
 fn invoices_and_vouchers(dir: &Path) -> Result<String, String> {
     let wallet = crate::wallet_file::WalletFile::new(dir.join("voucher-unused.xcr"));
-    if crate::invoices_and_vouchers::cli_claim_bearer_voucher(
+    if crate::vouchers::cli_claim_bearer_voucher(
         &wallet,
         "not-a-voucher",
         SEED,
@@ -462,7 +462,7 @@ fn key_change() -> String {
 }
 
 fn lanes_and_bundles(wallet: &crate::wallet_file::WalletFile) -> Result<String, String> {
-    if crate::lanes_and_bundles::cli_execute_bundle(
+    if crate::bundles::cli_execute_bundle(
         wallet,
         "nope",
         Amount::from_bits(1),
@@ -473,7 +473,7 @@ fn lanes_and_bundles(wallet: &crate::wallet_file::WalletFile) -> Result<String, 
     {
         return fail("lanes_and_bundles", "refuse_op");
     }
-    if crate::lanes_and_bundles::cli_lane_advance(wallet, 0, 1, nowhere()).is_ok() {
+    if crate::lanes::cli_lane_advance(wallet, 0, 1, nowhere()).is_ok() {
         return fail("lanes_and_bundles", "refuse_lane");
     }
     Ok(skipped(
@@ -579,7 +579,7 @@ fn payments() -> Result<String, String> {
 }
 
 fn payouts(wallet: &crate::wallet_file::WalletFile) -> Result<String, String> {
-    let id = crate::payouts_and_subscriptions::cli_add_subscription(
+    let id = crate::subscriptions::cli_add_subscription(
         wallet,
         "rent",
         "ada",
@@ -588,12 +588,12 @@ fn payouts(wallet: &crate::wallet_file::WalletFile) -> Result<String, String> {
         1,
     )
     .map_err(|e| format!("payouts_and_subscriptions accept_add {e}"))?;
-    if !crate::payouts_and_subscriptions::cli_cancel_subscription(wallet, id)
+    if !crate::subscriptions::cli_cancel_subscription(wallet, id)
         .map_err(|e| format!("payouts_and_subscriptions accept_cancel {e}"))?
     {
         return fail("payouts_and_subscriptions", "accept_cancel");
     }
-    if crate::payouts_and_subscriptions::cli_cancel_subscription(wallet, id.wrapping_add(9))
+    if crate::subscriptions::cli_cancel_subscription(wallet, id.wrapping_add(9))
         .map_err(|e| format!("payouts_and_subscriptions refuse_cancel {e}"))?
     {
         return fail("payouts_and_subscriptions", "refuse_unknown");
@@ -627,10 +627,10 @@ fn pq_wallet() -> Result<String, String> {
 }
 
 fn presigned_and_restricted() -> Result<String, String> {
-    if crate::presigned_and_restricted::parse_restricted_key_role("poll").is_err() {
+    if crate::restricted::parse_restricted_key_role("poll").is_err() {
         return fail("presigned_and_restricted", "accept_role");
     }
-    if crate::presigned_and_restricted::parse_restricted_key_role("nope").is_ok() {
+    if crate::restricted::parse_restricted_key_role("nope").is_ok() {
         return fail("presigned_and_restricted", "refuse_role");
     }
     Ok(row("presigned_and_restricted", "poll", "nope"))
@@ -672,14 +672,14 @@ fn safe_send() -> Result<String, String> {
 }
 
 fn script_vaults(wallet: &crate::wallet_file::WalletFile) -> Result<String, String> {
-    if crate::script_vaults_and_tokens::cli_build_inheritance_script(wallet, "zz", 1).is_ok() {
+    if crate::script_vaults::cli_build_inheritance_script(wallet, "zz", 1).is_ok() {
         return fail("script_vaults_and_tokens", "refuse_heir");
     }
     let heir = hybrid_hex(7);
-    if crate::script_vaults_and_tokens::cli_build_inheritance_script(wallet, &heir, 1).is_err() {
+    if crate::script_vaults::cli_build_inheritance_script(wallet, &heir, 1).is_err() {
         return fail("script_vaults_and_tokens", "accept_script");
     }
-    if crate::script_vaults_and_tokens::cli_issue_token_with_seed(
+    if crate::tokens::cli_issue_token_with_seed(
         &SEED,
         "!!!",
         1,
@@ -788,15 +788,15 @@ fn transfers() -> Result<String, String> {
 }
 
 fn vault_and_legacy() -> Result<String, String> {
-    if crate::vault_and_legacy_cli::parse_percent_to_bps("50") != Ok(5_000) {
+    if crate::legacy_cli::parse_percent_to_bps("50") != Ok(5_000) {
         return fail("vault_and_legacy_cli", "accept_percent");
     }
-    if crate::vault_and_legacy_cli::parse_percent_to_bps("").is_ok()
-        || crate::vault_and_legacy_cli::parse_percent_to_bps("12.345").is_ok()
+    if crate::legacy_cli::parse_percent_to_bps("").is_ok()
+        || crate::legacy_cli::parse_percent_to_bps("12.345").is_ok()
     {
         return fail("vault_and_legacy_cli", "refuse_percent");
     }
-    if crate::vault_and_legacy_cli::parse_genesis_header_chain_hex("abcd").is_ok() {
+    if crate::vault_cli::parse_genesis_header_chain_hex("abcd").is_ok() {
         return fail("vault_and_legacy_cli", "refuse_headers");
     }
     Ok(row("vault_and_legacy_cli", "50_percent", "empty_percent"))

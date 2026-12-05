@@ -602,7 +602,7 @@ pub enum NodeRpcRequest {
     },
     /// The owner moves payment lane `lane_id` forward to `new_seq` without paying anyone
     /// (`tag 195`): every payment signed on that lane with a lower sequence number can then
-    /// never be made. `tx_id` is `xcr_contracts::lanes_and_bundles::lane_advance_digest`.
+    /// never be made. `tx_id` is `xcr_contracts::lanes::lane_advance_digest`.
     LaneAdvance {
         tx_id: Hash32,
         sender: Address,
@@ -740,23 +740,23 @@ pub enum NodeRpcRequest {
         inner: Box<NodeRpcRequest>,
     },
     /// Deposits XCR from `Pocket` into on-chain 24-hour `Savings Vault` (`tag 180`).
-    VaultDeposit(crate::rpc_vault_and_legacy::VaultDepositWire),
+    VaultDeposit(crate::rpc_vault::VaultDepositWire),
     /// Queues a time-locked withdrawal from on-chain `Savings Vault` (`tag 181`).
-    VaultQueueWithdrawal(crate::rpc_vault_and_legacy::VaultQueueWire),
+    VaultQueueWithdrawal(crate::rpc_vault::VaultQueueWire),
     /// Immediately cancels a queued Vault withdrawal using hybrid key or WOTS+ Guardian (`tag 182`).
-    VaultEmergencyCancel(crate::rpc_vault_and_legacy::VaultCancelWire),
+    VaultEmergencyCancel(crate::rpc_vault::VaultCancelWire),
     /// Reads an account's on-chain `VaultState` and queued withdrawals (`tag 183`).
     GetVaultState {
         owner: Address,
     },
     /// Sets, updates, or clears an account's multi-recipient `LegacySplitPolicy` (`tag 184`).
-    SetLegacySplitPolicy(crate::rpc_vault_and_legacy::LegacySetPolicyWire),
+    SetLegacySplitPolicy(crate::rpc_legacy::LegacySetPolicyWire),
     /// Zero-fee signed check-in resetting `last_active_epoch` (`tag 185`).
-    HeartbeatPing(crate::rpc_vault_and_legacy::HeartbeatPingWire),
+    HeartbeatPing(crate::rpc_legacy::HeartbeatPingWire),
     /// Owner or WOTS+ Guardian 1-tap veto cancelling an active legacy claim (`tag 187`).
     /// (Beginning a claim and finalizing a distribution, tags 186 and 188, are retired: every
     /// node does both at the epoch seal.)
-    CancelLegacyClaim(crate::rpc_vault_and_legacy::LegacyCancelClaimWire),
+    CancelLegacyClaim(crate::rpc_legacy::LegacyCancelClaimWire),
     /// A page of **strictly finalized** legacy distributions from `start_index`, so wallets
     /// never scan living plans (`tag 209`).
     GetFinalizedLegacies {
@@ -765,7 +765,7 @@ pub enum NodeRpcRequest {
     /// The status of the sender's own Legacy Split plan, signed by the owner over
     /// `(network, epoch, owner)` (`tag 210`). It replaces tag 189, which answered anyone who
     /// named an address.
-    GetOwnLegacyStatus(crate::rpc_vault_and_legacy::LegacyStatusQueryWire),
+    GetOwnLegacyStatus(crate::rpc_legacy::LegacyStatusQueryWire),
     /// Unlocks Mainnet Epoch 0 with a Bitcoin header chain (`tag 190`): the consecutive 80-byte
     /// headers from the block after the release's pinned checkpoint up to at least the sixth
     /// confirmation of the first block of 2027 (`xcr_consensus::btc_genesis`). On the wire: a
@@ -1220,14 +1220,14 @@ pub enum NodeRpcResponse {
         retry_after_ms: u32,
     },
     /// On-chain `VaultState` snapshot (`tag 110`).
-    VaultInfo(crate::rpc_vault_and_legacy::VaultInfoWire),
+    VaultInfo(crate::rpc_vault::VaultInfoWire),
     /// Metadata-only Heartbeat Legacy Split status for the account owner (`tag 111`).
-    LegacyOwnerStatus(crate::rpc_vault_and_legacy::LegacyOwnerStatusWire),
+    LegacyOwnerStatus(crate::rpc_legacy::LegacyOwnerStatusWire),
     /// Page of **strictly finalized** legacy distributions (`tag 112`).
     FinalizedLegacyPage {
         total_finalized: u32,
         start_index: u32,
-        entries: Vec<crate::rpc_vault_and_legacy::FinalizedLegacyEntryWire>,
+        entries: Vec<crate::rpc_legacy::FinalizedLegacyEntryWire>,
     },
     /// Live P2P self-update, canary wave, and Phase B signalling status (`tag 113`).
     NodeUpdateStatus(crate::rpc_node_update::NodeUpdateStatusWire),

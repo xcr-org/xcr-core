@@ -487,7 +487,7 @@ mod tests {
         cancellable_send_cancel_id, cancellable_send_id, cancellable_send_settle_id,
         sign_cancellable_send_cancel,
     };
-    use crate::held_payments_and_drops::verify_gift_or_burn_sig;
+    use crate::held_payments::verify_gift_or_burn_sig;
 
     const OWNER_SEED: [u8; 32] = [0x5c; 32];
     const A_SEED: [u8; 32] = [0xA1; 32];

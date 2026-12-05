@@ -36,7 +36,7 @@
 //!
 //! A rule that read a file, a socket, the clock or the random generator could give two honest
 //! nodes two different answers. This test reads every source file of the sealed crates
-//! (`xcr-codec`, `xcr-contracts`, `xcr-net-protocol`, `xcr-net-operator`, `xcr-state` and `xcr-ops`) and
+//! (`xcr-codec`, `xcr-contracts`, `xcr-net-protocol`, `xcr-net-operator`, `xcr-state` and `xcr-request-handlers`) and
 //! fails if one names such an API outside its tests, and checks that none depends on a crate
 //! that could reach one on its behalf. The one rules-layer crate a sealed crate may use
 //! without it being sealed, `xcr-stark`, may name such an API only on the lines listed in
@@ -105,7 +105,7 @@ const ALLOWED_DEPS: &[(&str, &[&str])] = &[
         &["xcr-types", "xcr-crypto", "xcr-codec", "xcr-contracts"],
     ),
     (
-        "xcr-ops",
+        "xcr-request-handlers",
         &[
             "xcr-types",
             "xcr-crypto",
@@ -126,13 +126,13 @@ const ALLOWED_DEPS: &[(&str, &[&str])] = &[
 /// such a crate names a forbidden API anywhere else, so the exception covers these lines and
 /// nothing a later change adds.
 ///
-/// `xcr-stark` (a dependency of `xcr-ops`, which verifies the shielded pool's proofs):
+/// `xcr-stark` (a dependency of `xcr-request-handlers`, which verifies the shielded pool's proofs):
 /// - `par.rs` spreads independent work over `std::thread` scoped threads and joins it in
 ///   order, so every helper returns exactly what the serial loop would. The number of threads
 ///   (`available_parallelism`) changes only how fast a result comes, never the result.
 /// - `pq_reserves.rs` seeds the solvency *prover* with `xcr_crypto::os_random_32`, which
 ///   `xcr-crypto` (already allowed) exposes anyway. A proof's randomness is the prover's
-///   secret; verifying it reads none, and `xcr-ops` only verifies.
+///   secret; verifying it reads none, and `xcr-request-handlers` only verifies.
 const UNSEALED_RULE_DEPS: &[(&str, &[(&str, &str)])] = &[(
     "xcr-stark",
     &[
@@ -168,8 +168,9 @@ fn module_dir(file: &Path) -> PathBuf {
     }
 }
 
-/// Files that are only compiled for tests: those declared as `#[cfg(test)] mod x;`, and the
-/// modules inside them.
+/// Files that are only compiled for tests, or for the release probe: those declared as
+/// `#[cfg(test)] mod x;` or `#[cfg(any(test, feature = "release-suite"))] mod x;`, and the
+/// modules inside them. The probe reads pinned vectors from disk. A rule does not.
 fn test_only_files(files: &[PathBuf]) -> Vec<PathBuf> {
     let mut test_only = Vec::new();
     for file in files {
@@ -182,7 +183,9 @@ fn test_only_files(files: &[PathBuf]) -> Vec<PathBuf> {
             else {
                 continue;
             };
-            if pair[0] == "#[cfg(test)]" {
+            if pair[0] == "#[cfg(test)]"
+                || pair[0] == "#[cfg(any(test, feature = \"release-suite\"))]"
+            {
                 let dir = module_dir(file);
                 test_only.push(dir.join(format!("{name}.rs")));
                 test_only.push(dir.join(name));

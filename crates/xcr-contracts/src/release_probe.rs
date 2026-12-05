@@ -87,7 +87,7 @@ pub fn release_probe() -> Result<Vec<String>, String> {
     lines.push(key_rotation(&c, &w)?);
     lines.push(keys(&w)?);
     lines.push(lanes(&c, &w)?);
-    lines.push(legacy_and_vault(&c, &w)?);
+    lines.push(legacy(&c, &w)?);
     lines.push(limited_keys(&c, &w)?);
     lines.push(liquidity(&c, &w)?);
     lines.push(metered(&c, &w)?);
@@ -297,8 +297,9 @@ fn credscript(w: &Who) -> Result<String, String> {
 }
 
 fn deeds(c: &ChainDomain, w: &Who) -> Result<String, String> {
-    use crate::deeds_and_endorsements::*;
-    let m = "deeds_and_endorsements";
+    use crate::deeds::*;
+    use crate::endorsements::*;
+    let m = "deeds";
     sign_deed_issue(c, &ALICE, &w.bob, "", "title", Hash32([1; 32]), bits(1_000), SALT)
         .err()
         .ok_or_else(|| format!("contracts.{m} empty_collection"))?;
@@ -313,13 +314,13 @@ fn deeds(c: &ChainDomain, w: &Who) -> Result<String, String> {
         SALT,
     )
     .map_err(|e| format!("contracts.{m} issue {e}"))?;
-    ensure(m, "verify", verify_deed_or_endorsement_sig(&pk, &issuer, &id, &sig))?;
+    ensure(m, "verify", verify_deed_sig(&pk, &issuer, &id, &sig))?;
     ensure(
         m,
         "verify_in",
-        verify_deed_or_endorsement_sig_in(&crate::key_rotation::NotRotated, &pk, &issuer, &id, &sig),
+        verify_deed_sig_in(&crate::key_rotation::NotRotated, &pk, &issuer, &id, &sig),
     )?;
-    ensure(m, "sig_flip", !verify_deed_or_endorsement_sig(&pk, &issuer, &id, &flipped(&sig)))?;
+    ensure(m, "sig_flip", !verify_deed_sig(&pk, &issuer, &id, &flipped(&sig)))?;
     sign_endorsement_issue(c, &ALICE, &w.bob, "", Hash32([2; 32]), 0, bits(1_000), SALT)
         .err()
         .ok_or_else(|| format!("contracts.{m} empty_schema"))?;
@@ -482,8 +483,10 @@ fn guardian_keys(c: &ChainDomain, w: &Who) -> Result<String, String> {
 }
 
 fn held_and_drops(c: &ChainDomain, w: &Who) -> Result<String, String> {
-    use crate::held_payments_and_drops::*;
-    let m = "held_payments_and_drops";
+    use crate::burn_receipts::*;
+    use crate::drops::*;
+    use crate::held_payments::*;
+    let m = "held_payments";
     sign_held_payment_create(c, &ALICE, &w.bob, Amount::ZERO, NOW + 60, bits(1_000), SALT)
         .err()
         .ok_or_else(|| format!("contracts.{m} held_zero"))?;
@@ -719,8 +722,9 @@ fn keys(w: &Who) -> Result<String, String> {
 }
 
 fn lanes(c: &ChainDomain, w: &Who) -> Result<String, String> {
-    use crate::lanes_and_bundles::*;
-    let m = "lanes_and_bundles";
+    use crate::bundles::*;
+    use crate::lanes::*;
+    let m = "lanes";
     check_lane_pay_not_before(NOW, NOW).map_err(|e| format!("contracts.{m} not_before {e:?}"))?;
     check_lane_pay_not_before(NOW, NOW - 1)
         .err()
@@ -739,8 +743,8 @@ fn lanes(c: &ChainDomain, w: &Who) -> Result<String, String> {
         .ok_or_else(|| format!("contracts.{m} lane_zero"))?;
     let (sender, pk, id, sig) = sign_parallel_lane_pay(c, &ALICE, &w.bob, 1, 1, one(), bits(1_000))
         .map_err(|e| format!("contracts.{m} lane {e}"))?;
-    ensure(m, "lane_verify", verify_bundle_or_lane_sig(&pk, &sender, &id, &sig))?;
-    ensure(m, "lane_flip", !verify_bundle_or_lane_sig(&pk, &sender, &id, &flipped(&sig)))?;
+    ensure(m, "lane_verify", verify_lane_sig(&pk, &sender, &id, &sig))?;
+    ensure(m, "lane_flip", !verify_lane_sig(&pk, &sender, &id, &flipped(&sig)))?;
     sign_parallel_lane_pay_v2(c, &ALICE, &w.bob, 1, u64::MAX, one(), bits(1_000), NOW)
         .err()
         .ok_or_else(|| format!("contracts.{m} seq_end"))?;
@@ -749,7 +753,7 @@ fn lanes(c: &ChainDomain, w: &Who) -> Result<String, String> {
         .ok_or_else(|| format!("contracts.{m} advance_lane"))?;
     let (asender, apk, aid, asig) = sign_lane_advance(c, &ALICE, 1, 2, bits(1_000))
         .map_err(|e| format!("contracts.{m} advance_sign {e}"))?;
-    ensure(m, "advance_verify", verify_bundle_or_lane_sig(&apk, &asender, &aid, &asig))?;
+    ensure(m, "advance_verify", verify_lane_sig(&apk, &asender, &aid, &asig))?;
     let op = BundleOp::TransferXcr { to: w.bob, amount: one() };
     ensure(m, "bundle_bytes_refuse", decode_bundle_ops(&[]).is_none())?;
     let packed = encode_bundle_ops(&[op.clone()]);
@@ -759,20 +763,21 @@ fn lanes(c: &ChainDomain, w: &Who) -> Result<String, String> {
         .ok_or_else(|| format!("contracts.{m} bundle_empty"))?;
     let (bsender, bpk, _ops, bid, bsig) = sign_bundle(c, &ALICE, &[op], one(), bits(1_000), SALT)
         .map_err(|e| format!("contracts.{m} bundle {e}"))?;
-    ensure(m, "bundle_verify", verify_bundle_or_lane_sig(&bpk, &bsender, &bid, &bsig))?;
+    ensure(m, "bundle_verify", verify_bundle_sig(&bpk, &bsender, &bid, &bsig))?;
     ensure(
         m,
         "bundle_flip",
-        !verify_bundle_or_lane_sig(&bpk, &bsender, &bid, &flipped(&bsig)),
+        !verify_bundle_sig(&bpk, &bsender, &bid, &flipped(&bsig)),
     )?;
     Ok(format!(
         "contracts.{m} window=open,early seq=accept,overflow advance=accept,refuse bundle=accept empty=refuse sig_flip=refuse"
     ))
 }
 
-fn legacy_and_vault(c: &ChainDomain, w: &Who) -> Result<String, String> {
-    use crate::legacy_and_vault::*;
-    let m = "legacy_and_vault";
+fn legacy(c: &ChainDomain, w: &Who) -> Result<String, String> {
+    use crate::legacy::*;
+    use crate::vault::*;
+    let m = "legacy";
     ensure(m, "direct_refuse", build_direct_legacy_allocation(w.bob, 0).is_none())?;
     ensure(m, "direct_accept", build_direct_legacy_allocation(w.bob, 5_000).is_some())?;
     let memo = [0x4d; 32];
@@ -803,26 +808,24 @@ fn legacy_and_vault(c: &ChainDomain, w: &Who) -> Result<String, String> {
 
     let digest = Hash32([0x56; 32]);
     let mut owner = crate::keys::pocket_keypair(&ALICE);
-    let osig = sign_vault_or_legacy_owner(&mut owner, &digest);
+    let osig = sign_vault_owner(&mut owner, &digest);
     ensure(
         m,
         "owner_sig",
-        verify_owner_or_guardian_sig(&w.alice, &w.alice_pk, false, None, &digest, &osig),
+        verify_owner_sig(&w.alice, &w.alice_pk, &digest, &osig),
     )?;
     ensure(
         m,
         "owner_flip",
-        !verify_owner_or_guardian_sig(&w.alice, &w.alice_pk, false, None, &digest, &flipped(&osig)),
+        !verify_owner_sig(&w.alice, &w.alice_pk, &digest, &flipped(&osig)),
     )?;
     ensure(
         m,
         "owner_in",
-        verify_owner_or_guardian_sig_in(
+        verify_owner_sig_in(
             &crate::key_rotation::NotRotated,
             &w.alice,
             &w.alice_pk,
-            false,
-            None,
             &digest,
             &osig,
         ),
@@ -837,15 +840,13 @@ fn legacy_and_vault(c: &ChainDomain, w: &Who) -> Result<String, String> {
     ensure(
         m,
         "guardian_sig",
-        verify_owner_or_guardian_sig(&w.alice, &gpk, true, Some(gpk.merkle_root), &digest, &gsig),
+        verify_guardian_sig(&gpk, Some(gpk.merkle_root), &digest, &gsig),
     )?;
     ensure(
         m,
         "guardian_flip",
-        !verify_owner_or_guardian_sig(
-            &w.alice,
+        !verify_guardian_sig(
             &gpk,
-            true,
             Some(gpk.merkle_root),
             &digest,
             &flipped(&gsig),
@@ -1291,8 +1292,9 @@ fn pocket(c: &ChainDomain) -> Result<String, String> {
 }
 
 fn polls(c: &ChainDomain, w: &Who) -> Result<String, String> {
-    use crate::polls_and_deposit_filter::*;
-    let m = "polls_and_deposit_filter";
+    use crate::deposit_filter::*;
+    use crate::polls::*;
+    let m = "polls";
     check_poll_parameter("min_relay_fee_bits", 1_000)
         .map_err(|e| format!("contracts.{m} param {e}"))?;
     check_poll_parameter("min_relay_fee_bits", 99)
@@ -1313,19 +1315,19 @@ fn polls(c: &ChainDomain, w: &Who) -> Result<String, String> {
     let (owner, pk, id, sig) =
         sign_poll_create(c, &ALICE, "fee", "min_relay_fee_bits", 1_000, NOW + 86_400, SALT)
             .map_err(|e| format!("contracts.{m} create {e}"))?;
-    ensure(m, "verify", verify_gov_or_shield_sig(&pk, &owner, &id, &sig))?;
+    ensure(m, "verify", verify_gov_sig(&pk, &owner, &id, &sig))?;
     ensure(
         m,
         "verify_in",
-        verify_gov_or_shield_sig_in(&crate::key_rotation::NotRotated, &pk, &owner, &id, &sig),
+        verify_gov_sig_in(&crate::key_rotation::NotRotated, &pk, &owner, &id, &sig),
     )?;
-    ensure(m, "sig_flip", !verify_gov_or_shield_sig(&pk, &owner, &id, &flipped(&sig)))?;
+    ensure(m, "sig_flip", !verify_gov_sig(&pk, &owner, &id, &flipped(&sig)))?;
     sign_poll_vote(c, &ALICE, &id, 9)
         .err()
         .ok_or_else(|| format!("contracts.{m} bad_choice"))?;
     let (voter, vpk, vid, vsig) = sign_poll_vote(c, &ALICE, &id, 1)
         .map_err(|e| format!("contracts.{m} vote {e}"))?;
-    ensure(m, "vote_verify", verify_gov_or_shield_sig(&vpk, &voter, &vid, &vsig))?;
+    ensure(m, "vote_verify", verify_gov_sig(&vpk, &voter, &vid, &vsig))?;
     let mut crowd = vec![w.bob; 17];
     crowd[0] = w.alice;
     sign_deposit_filter(c, &ALICE, one(), false, &crowd, SALT)
@@ -1333,8 +1335,8 @@ fn polls(c: &ChainDomain, w: &Who) -> Result<String, String> {
         .ok_or_else(|| format!("contracts.{m} allowlist"))?;
     let (downer, dpk, did, dsig) = sign_deposit_filter(c, &ALICE, one(), false, &[], SALT)
         .map_err(|e| format!("contracts.{m} filter {e}"))?;
-    ensure(m, "filter_verify", verify_gov_or_shield_sig(&dpk, &downer, &did, &dsig))?;
-    ensure(m, "filter_flip", !verify_gov_or_shield_sig(&dpk, &downer, &did, &flipped(&dsig)))?;
+    ensure(m, "filter_verify", verify_shield_sig(&dpk, &downer, &did, &dsig))?;
+    ensure(m, "filter_flip", !verify_shield_sig(&dpk, &downer, &did, &flipped(&dsig)))?;
     Ok(format!(
         "contracts.{m} param=accept,low,unconstitutional poll=accept empty=refuse vote=accept,bad_choice filter=accept,too_long sig_flip=refuse"
     ))

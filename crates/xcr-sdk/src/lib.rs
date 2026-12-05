@@ -46,6 +46,8 @@ pub mod address_check;
 pub mod admin_cookie;
 pub mod bolt11_swap;
 pub mod bundle_plans;
+pub mod bundles;
+pub mod burn_receipts;
 pub mod cancel_copilot;
 pub mod cancellable_sends;
 pub mod cash_links;
@@ -55,9 +57,12 @@ pub mod checks;
 pub mod co_pilot;
 pub mod cold_sign;
 pub mod credscript;
-pub mod deeds_and_endorsements;
+pub mod deeds;
+pub mod deposit_filter;
 pub mod desktop_update;
+pub mod drops;
 pub mod duress;
+pub mod endorsements;
 pub mod estate_seal;
 pub mod family_pockets;
 pub mod free_transfers;
@@ -65,14 +70,14 @@ pub mod group_pledges;
 pub mod group_tabs;
 pub mod guardian_keys;
 pub mod handles;
-pub mod held_payments_and_drops;
+pub mod held_payments;
 pub mod hex;
 pub mod history;
 pub mod htlc_offers;
 pub mod key_rotation;
 pub mod keystore;
-pub mod lanes_and_bundles;
-pub mod legacy_and_vault;
+pub mod lanes;
+pub mod legacy;
 pub mod light_client;
 pub mod limited_keys;
 pub mod liquidity_pools;
@@ -90,19 +95,21 @@ pub mod payment_plans;
 pub mod payment_receipts;
 pub mod payment_uri;
 pub mod pocket_registration;
-pub mod polls_and_deposit_filter;
-pub mod presigned_and_restricted_keys;
+pub mod polls;
+pub mod presigned_keys;
 pub mod price_feeds;
 pub mod qr;
 pub mod recipient;
 pub mod release_authority;
 pub mod reserves;
+pub mod restricted_keys;
 pub mod seed_version;
 pub mod shamir;
 pub mod silent_sos;
 pub mod subscriptions;
 pub mod text_parts;
 pub mod tokens;
+pub mod vault;
 pub mod vault_ledger;
 pub mod wallet_keys;
 pub mod wallet_notebook;
@@ -161,13 +168,16 @@ pub use credscript::{
     encode_witness_stack, script_vault_lock_digest, script_vault_spend_digest,
     sign_script_vault_lock,
 };
-pub use deeds_and_endorsements::{
-    DEED_ISSUED, DEED_RECEIVED, DEED_SENT, ENDORSEMENT_ISSUED, ENDORSEMENT_PROOF_PREFIX,
-    EndorsementProof, EndorsementVerdict, MAX_CLAIM_BYTES, check_endorsement_proof,
-    compute_claim_commitment, deed_content_hash, deed_issue_digest, deed_transfer_digest,
-    endorsement_issue_digest, endorsement_revoke_digest, journal_entries_for, journal_note_held,
-    journal_record, sign_deed_issue, sign_deed_transfer, sign_endorsement_issue,
-    sign_endorsement_revoke, verify_deed_or_endorsement_sig,
+pub use deeds::{
+    DEED_ISSUED, DEED_RECEIVED, DEED_SENT, deed_content_hash, deed_issue_digest,
+    deed_transfer_digest, journal_entries_for, journal_note_held, journal_record, sign_deed_issue,
+    sign_deed_transfer, verify_deed_sig,
+};
+pub use endorsements::{
+    ENDORSEMENT_ISSUED, ENDORSEMENT_PROOF_PREFIX, EndorsementProof, EndorsementVerdict,
+    MAX_CLAIM_BYTES, check_endorsement_proof, compute_claim_commitment, endorsement_issue_digest,
+    endorsement_revoke_digest, sign_endorsement_issue, sign_endorsement_revoke,
+    verify_endorsement_sig,
 };
 pub use desktop_update::{
     DesktopUpdateManifest, ReleaseProtocol, UPDATE_MANIFEST_FORMAT, decode_hex_32, decode_hex_64,
@@ -202,13 +212,18 @@ pub use group_tabs::{
 };
 pub use guardian_keys::StatelessGuardianKey;
 pub use handles::{LocalHandleBook, format_well_known_pay_json, resolve_remote_handle};
-pub use held_payments_and_drops::{
-    BURN_RECEIPT_PREFIX, BurnReceipt, SignedDrop, SignedDropClaim, burn_receipt_digest,
-    burn_receipt_signing_digest, decode_drop_uri, drop_claim_digest, drop_claim_key_root,
+pub use burn_receipts::{
+    BURN_RECEIPT_PREFIX, BurnReceipt, burn_receipt_digest, burn_receipt_signing_digest,
+    sign_burn_receipt, sign_burn_receipt_with_fee,
+};
+pub use drops::{
+    SignedDrop, SignedDropClaim, decode_drop_uri, drop_claim_digest, drop_claim_key_root,
     drop_claim_key_root_of_secret, drop_claim_keypair, drop_create_digest, drop_reclaim_digest,
-    encode_drop_uri, held_payment_claim_digest, held_payment_create_digest, sign_burn_receipt,
-    sign_burn_receipt_with_fee, sign_drop_claim, sign_drop_create, sign_drop_reclaim,
-    sign_held_payment_claim, sign_held_payment_create, verify_drop_claim, verify_gift_or_burn_sig,
+    encode_drop_uri, sign_drop_claim, sign_drop_create, sign_drop_reclaim, verify_drop_claim,
+};
+pub use held_payments::{
+    held_payment_claim_digest, held_payment_create_digest, sign_held_payment_claim,
+    sign_held_payment_create, verify_gift_or_burn_sig,
 };
 pub use hex::{
     hex_decode, hex_decode_array, hex_decode_into, hex_encode, hex_encode_into,
@@ -231,21 +246,27 @@ pub use keystore::{
     is_one_slot_wallet_bytes, keystore_needs_upgrade, newer_wallet_format, open_wallet_bytes,
     seal_keystore, seal_legacy_xcrenc01, seal_legacy_xcrenc03,
 };
-pub use lanes_and_bundles::{
-    BundleOp, LaneAdvanceError, LanePayTimeError, MAX_LANE_ADVANCE_SEQ, MAX_LANE_ID, SignedBundle,
-    bundle_digest, check_lane_advance, check_lane_pay_not_before, decode_bundle_ops,
-    encode_bundle_ops, lane_advance_digest, next_lane_seq, parallel_lane_pay_digest,
-    parallel_lane_pay_v2_digest, sign_bundle, sign_lane_advance, sign_parallel_lane_pay,
-    sign_parallel_lane_pay_v2, verify_bundle_or_lane_sig,
+pub use bundles::{
+    BundleOp, SignedBundle, bundle_digest, decode_bundle_ops, encode_bundle_ops, sign_bundle,
+    verify_bundle_sig,
 };
-pub use legacy_and_vault::{
-    DEFAULT_LEGACY_GRACE_EPOCHS, DEFAULT_LEGACY_INACTIVITY_EPOCHS,
-    DEFAULT_SAFETY_VAULT_TIMELOCK_MS, MAX_LEGACY_NOTE_TEXT_BYTES, build_direct_legacy_allocation,
-    build_stealth_legacy_allocation, heartbeat_ping_digest, heir_escrow_claim_id,
-    legacy_cancel_claim_digest, legacy_set_policy_digest, legacy_status_query_digest,
-    open_legacy_note_512, policy_commitment_hash, scan_finalized_legacy_allocation,
-    seal_legacy_note_512, sign_guardian_cancel, sign_vault_or_legacy_owner, vault_deposit_digest,
-    vault_emergency_cancel_digest, vault_queue_withdrawal_digest, verify_owner_or_guardian_sig,
+pub use lanes::{
+    LaneAdvanceError, LanePayTimeError, MAX_LANE_ADVANCE_SEQ, MAX_LANE_ID, check_lane_advance,
+    check_lane_pay_not_before, lane_advance_digest, next_lane_seq, parallel_lane_pay_digest,
+    parallel_lane_pay_v2_digest, sign_lane_advance, sign_parallel_lane_pay,
+    sign_parallel_lane_pay_v2, verify_lane_sig,
+};
+pub use legacy::{
+    DEFAULT_LEGACY_GRACE_EPOCHS, DEFAULT_LEGACY_INACTIVITY_EPOCHS, MAX_LEGACY_NOTE_TEXT_BYTES,
+    build_direct_legacy_allocation, build_stealth_legacy_allocation, heartbeat_ping_digest,
+    heir_escrow_claim_id, legacy_cancel_claim_digest, legacy_set_policy_digest,
+    legacy_status_query_digest, open_legacy_note_512, policy_commitment_hash,
+    scan_finalized_legacy_allocation, seal_legacy_note_512, sign_legacy_owner,
+};
+pub use vault::{
+    DEFAULT_SAFETY_VAULT_TIMELOCK_MS, sign_guardian_cancel, sign_vault_owner, vault_deposit_digest,
+    vault_emergency_cancel_digest, vault_queue_withdrawal_digest, verify_guardian_sig,
+    verify_owner_sig,
 };
 pub use light_client::{LightClientError, MobileLightClient};
 pub use limited_keys::{
@@ -314,21 +335,23 @@ pub use pocket_registration::{
     pocket_registration_digest, sign_pocket_registration, sign_pocket_registration_with_key,
     verify_pocket_registration,
 };
-pub use polls_and_deposit_filter::{
-    check_poll_parameter, deposit_filter_digest, poll_create_digest, poll_delegate_digest,
-    poll_vote_digest, sign_deposit_filter, sign_poll_create, sign_poll_delegate, sign_poll_vote,
-    verify_gov_or_shield_sig,
+pub use deposit_filter::{deposit_filter_digest, sign_deposit_filter, verify_shield_sig};
+pub use polls::{
+    check_poll_parameter, poll_create_digest, poll_delegate_digest, poll_vote_digest,
+    sign_poll_create, sign_poll_delegate, sign_poll_vote, verify_gov_sig,
 };
-pub use presigned_and_restricted_keys::{
-    KEY_ROLE_POLL_ONLY, KEY_ROLE_REVOKE, KEY_ROLE_TRADE_ONLY, MAX_SCHEDULE_PAYMENTS,
-    PresignedTransfer, PresignedTransferV2, SignedPresignedTransfer, SignedPresignedTransferV2,
-    SubscriptionSchedule, SubscriptionTerms, TRADE_KEY_DAY_SECS, TradeKeyBand, TradeKeyBandError,
-    TradeKeyBindError, TradeKeyOrderError, TradeKeyUsage, check_trade_key_order,
-    check_trade_key_order_with_caps, format_pay_button_json, presign_subscription_schedule,
-    restricted_key_bind_digest, restricted_key_signing_digest, restricted_key_use_digest,
-    sign_restricted_key_bind, sign_restricted_key_bind_with_fee, sign_restricted_key_use,
-    sign_restricted_key_use_with_fee, sign_trade_key_bind, trade_key_bind_digest,
-    verify_restricted_key_sig, verify_subscription_schedule, verify_trade_key_bind,
+pub use presigned_keys::{
+    MAX_SCHEDULE_PAYMENTS, PresignedTransfer, PresignedTransferV2, SignedPresignedTransfer,
+    SignedPresignedTransferV2, SubscriptionSchedule, SubscriptionTerms, format_pay_button_json,
+    presign_subscription_schedule, verify_subscription_schedule,
+};
+pub use restricted_keys::{
+    KEY_ROLE_POLL_ONLY, KEY_ROLE_REVOKE, KEY_ROLE_TRADE_ONLY, TRADE_KEY_DAY_SECS, TradeKeyBand,
+    TradeKeyBandError, TradeKeyBindError, TradeKeyOrderError, TradeKeyUsage, check_trade_key_order,
+    check_trade_key_order_with_caps, restricted_key_bind_digest, restricted_key_signing_digest,
+    restricted_key_use_digest, sign_restricted_key_bind, sign_restricted_key_bind_with_fee,
+    sign_restricted_key_use, sign_restricted_key_use_with_fee, sign_trade_key_bind,
+    trade_key_bind_digest, verify_restricted_key_sig, verify_trade_key_bind,
 };
 pub use price_feeds::{
     compute_trimmed_median_micros, fiat_cents_to_xcr, is_valid_feed_id, local_currency_pay_digest,
